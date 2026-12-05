@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Kiểm tra toolchain cho video-studio. Mỗi dòng MISS kèm lệnh sửa.
+HERE="$(cd "$(dirname "$0")" && pwd -P)"; V="$(cd "$HERE/../vendor" 2>/dev/null && pwd -P)"
+miss=0
+ok(){ printf "  ok   %-12s %s\n" "$1" "$2"; }
+no(){ printf "  MISS %-12s fix: %s\n" "$1" "$2"; miss=$((miss+1)); }
+opt(){ printf "  opt  %-12s %s\n" "$1" "$2"; }
+ver_ge(){ [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; }
+
+echo "== tools"
+if command -v ffmpeg >/dev/null; then v=$(ffmpeg -version | head -1 | awk '{print $3}'); ver_ge "${v%%-*}" 6.1 && ok ffmpeg "$v" || no ffmpeg "brew upgrade ffmpeg (need 6.1+, have $v)"; else no ffmpeg "brew install ffmpeg"; fi
+command -v ffprobe >/dev/null && ok ffprobe "" || no ffprobe "brew install ffmpeg"
+command -v yt-dlp >/dev/null && ok yt-dlp "$(yt-dlp --version)" || no yt-dlp "brew install yt-dlp"
+if command -v python3 >/dev/null; then v=$(python3 -c 'import sys;print("%d.%d"%sys.version_info[:2])'); ver_ge "$v" 3.10 && ok python3 "$v" || no python3 "need 3.10+"; else no python3 "brew install python"; fi
+if command -v node >/dev/null; then v=$(node -v | tr -d v); ver_ge "$v" 22.19 && ok node "$v" || no node "need 22.19+ for HyperFrames (have $v)"; else no node "brew install node"; fi
+command -v npx >/dev/null && ok npx "" || no npx "brew install node"
+command -v pnpm >/dev/null && opt pnpm "$(pnpm -v) (motionclone build)" || opt pnpm "missing — only for motionclone: npm i -g pnpm"
+command -v manim >/dev/null && opt manim "present" || opt manim "missing — only for iart manim skill: pip install manim"
+python3 -c 'import faster_whisper' 2>/dev/null && opt whisper "faster-whisper" || opt whisper "missing — claude-shorts setup.sh / ghost-editor doctor install it"
+nvidia-smi >/dev/null 2>&1 && opt cuda "present" || opt cuda "no NVIDIA GPU — MotionClone (diffusion) will not run here"
+
+echo "== vendor ($V)"
+for r in kajisho5_ffmpeg-skill heygen-com_hyperframes remotion-dev_skills kurbaitaev_ghost-editor AgriciDaniel_claude-shorts CloudAI-X_threejs-skills iart-ai_motion-skills codename-zen_motionclone LPengYang_MotionClone zhuyansen_awesome-claude-video-skills; do
+  if [ -d "$V/$r/.git" ]; then ok "${r%%_*}" "${r#*_} @ $(git -C "$V/$r" log -1 --format='%h %cs')"; else no "${r#*_}" "scripts/update-repos.sh (repo root)"; fi
+done
+n=$(ls -d "$V"/iart-ai_*-skills 2>/dev/null | grep -vc "_motion-skills$"); [ "$n" -ge 19 ] && ok iart-packs "$n packs" || no iart-packs "scripts/update-repos.sh ($n/19 packs)"
+echo "== $miss missing"

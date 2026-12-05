@@ -1,0 +1,6 @@
+vendor/
+downloads/
+.DS_Store
+node_modules/
+*.mp4
+*.mov
