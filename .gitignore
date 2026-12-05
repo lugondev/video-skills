@@ -4,3 +4,8 @@ downloads/
 node_modules/
 *.mp4
 *.mov
+
+# media/: nội dung & video nguồn — chỉ giữ cấu trúc thư mục
+media/**
+!media/**/
+!media/**/.gitkeep

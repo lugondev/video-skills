@@ -31,7 +31,9 @@ skills/video-studio/
   scripts/fetch.sh           wrapper yt-dlp
   scripts/catalog.sh         sinh catalog.md
   vendor -> ../../vendor
-vendor/                      các repo nguồn (shallow clone, không sửa tay)
+vendor/                      các repo nguồn (shallow clone, không sửa tay) — git ignore
+media/sources/               video nguồn (tải về / quay) — git ignore, fetch.sh lưu vào đây
+media/content/               nội dung: kịch bản, asset, bản dựng, video xuất — git ignore
 ```
 
 ## Dùng

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # yt-dlp wrapper. Usage:
 #   fetch.sh URL [OUT_DIR] [--audio] [--section 1:20-2:05] [--subs vi,en] [--max 1080] [--playlist] [--info]
-# Writes media + .info.json into OUT_DIR (default ./downloads/<timestamp>); prints the output paths.
+# Writes media + .info.json into OUT_DIR (default ./media/sources/<timestamp> if that folder exists, else ./downloads/<timestamp>); prints the output paths.
 set -euo pipefail
 [ $# -ge 1 ] || { sed -n 2,4p "$0"; exit 2; }
 URL="$1"; shift
 OUT=""; [ $# -ge 1 ] && [[ "$1" != --* ]] && { OUT="$1"; shift; }
-OUT="${OUT:-downloads/$(date +%Y%m%d-%H%M%S)}"
+if [ -z "$OUT" ]; then [ -d media/sources ] && OUT="media/sources/$(date +%Y%m%d-%H%M%S)" || OUT="downloads/$(date +%Y%m%d-%H%M%S)"; fi
 AUDIO=0; SECTION=""; SUBS=""; MAX=1080; PLAYLIST=0; INFO=0
 while [ $# -gt 0 ]; do case "$1" in
   --audio) AUDIO=1;; --section) SECTION="$2"; shift;; --subs) SUBS="$2"; shift;;
