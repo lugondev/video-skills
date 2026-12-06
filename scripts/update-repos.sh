@@ -21,7 +21,12 @@ REPOS=(
 for r in "${REPOS[@]}"; do
   d="$VENDOR/$(echo "$r" | tr '/' '__')"
   if [ -d "$d/.git" ]; then
-    echo "↻ update $r"; git -C "$d" pull --ff-only --depth 1 -q || echo "  ! pull lỗi: $r"
+    echo "↻ update $r"
+    # shallow clone: pull --ff-only vỡ khi upstream đi xa (lịch sử bị cắt) → fetch tip mới rồi nhảy tới,
+    # nhưng chỉ khi repo sạch (vendor không sửa tay; có thay đổi cục bộ thì bỏ qua, không xoá)
+    if [ -n "$(git -C "$d" status --porcelain)" ]; then echo "  ! có thay đổi cục bộ, bỏ qua: $r"
+    elif git -C "$d" fetch --depth 1 -q origin HEAD; then git -C "$d" reset -q --hard FETCH_HEAD
+    else echo "  ! fetch lỗi: $r"; fi
   else
     echo "⬇ clone  $r"; git clone --depth 1 -q "https://github.com/$r.git" "$d" || echo "  ! clone lỗi: $r"
   fi

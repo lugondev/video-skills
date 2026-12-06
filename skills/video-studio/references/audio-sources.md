@@ -44,7 +44,24 @@ Other sources to use by hand, with no API (tell the user the link and they downl
 - Map SFX to the edit: cut/zoom → whoosh; text pop-in → pop/click; reveal/logo → impact/boom; build-up → riser before the hit; success → chime/tada; error → error beep; typing on screen → typing.
 - Music: pick by **mood + tempo + length**. A bed should be at least as long as the video, or loop cleanly. Openverse loops (`… Loop 95 BPM`) are made to repeat.
 - Check what you picked: `ffprobe` duration, and listen if you can. Without listening, say so in the report.
-- Mix (ffmpeg-skill `audio.py`): music −18…−22 dB under voice with `--duck`, SFX at about 0.3–0.4, final loudness −14 LUFS (YouTube/TikTok).
+
+## Mix
+
+Many SFX at their own seconds → one track → `audio.py --effects` (it takes a single effects file):
+
+```bash
+cat > build/cues.json <<'J'
+[{"file": "../film/assets/sfx/whoosh.mp3", "at": 1.2},
+ {"file": "../film/assets/sfx/pop.mp3", "at": 3.5, "gain": -6},
+ {"file": "../film/assets/sfx/riser.mp3", "at": 8.0, "trim": 2.0}]
+J
+python3 $S/sfx-track.py build/cues.json -o build/fx.wav --like build/edit.mp4
+python3 $F/audio.py build/edit.mp4 --music film/assets/music/bed.mp3 --duck --music-volume -18 \
+  --music-fade-out 2 --effects build/fx.wav --effects-volume -10 -o build/mixed.mp4
+python3 $F/loudness.py build/mixed.mp4 -o out/final.mp4     # −14 LUFS for YouTube/TikTok/Reels
+```
+
+Levels: music −18…−22 dB under voice (`--duck`), SFX `--effects-volume -10` dB in audio.py (≈ 0.3 as a HyperFrames `data-volume`), a short fade on every cue (default 30 ms).
 
 ## Licence rules
 

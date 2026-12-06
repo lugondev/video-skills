@@ -7,7 +7,7 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | yt-dlp | [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp) (cài qua Homebrew) | Tải video/audio/phụ đề |
 | ffmpeg skill | [kajisho5/ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) | 41 công cụ FFmpeg: cắt, ghép, 9:16, phụ đề, âm thanh, xuất & kiểm tra theo nền tảng |
 | Remotion | [remotion-dev/skills](https://github.com/remotion-dev/skills) | Video bằng React |
-| HyperFrames | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Video bằng HTML + GSAP, remake video, registry hiệu ứng |
+| HyperFrames | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Video bằng HTML + GSAP, remake video, registry ~450 block, media-use (TTS, nhạc, ảnh), Figma, slideshow trình chiếu |
 | Ghost Editor | [kurbaitaev/ghost-editor](https://github.com/kurbaitaev/ghost-editor) | Talking-head thô → reel dọc hoàn chỉnh |
 | claude-shorts | [AgriciDaniel/claude-shorts](https://github.com/AgriciDaniel/claude-shorts) | Video dài → nhiều Shorts/TikTok/Reels có phụ đề động |
 | three.js skills | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 3D, shader, hậu kỳ |
@@ -25,13 +25,17 @@ scripts/install.sh           symlink skill vào ~/.claude/skills  (--engines, --
 skills/video-studio/
   SKILL.md                   router: yêu cầu → engine → pipeline → kiểm tra
   references/engines.md      so sánh engine, cheat sheet lệnh
-  references/pipelines.md    9 pipeline dựng sẵn (link YouTube → Shorts, talking head → reel, launch film…)
+  references/pipelines.md    11 pipeline dựng sẵn (link YouTube → Shorts, talking head → reel, launch film, nhạc + SFX…)
+  references/production.md   quy trình kết hợp engine: hợp đồng dự án, các bước & cổng duyệt, chuẩn bàn giao, tiêu chí chất lượng
   references/download.md     công thức yt-dlp
   references/audio-sources.md  nguồn nhạc/SFX miễn phí bản quyền, quy tắc giấy phép
   references/catalog.md      danh sách mọi SKILL.md trong vendor/ (tự sinh)
   scripts/doctor.sh          kiểm tra toolchain
+  scripts/project.py         dự án: init / status / shots (cắt chuẩn khung) / rough / cues (SFX theo EDL)
+  scripts/finish.py          cổng cuối: định dạng, loudness (tự sửa), check nội dung, contact sheet, credits, báo cáo
   scripts/fetch.sh           wrapper yt-dlp
   scripts/find-audio.py      tìm & tải nhạc nền / SFX (CC0, CC BY, Mixkit, Pixabay) + CREDITS.md
+  scripts/sfx-track.py       ghép nhiều SFX đúng giây thành 1 track cho audio.py --effects
   scripts/catalog.sh         sinh catalog.md
   vendor -> ../../vendor
 vendor/                      các repo nguồn (shallow clone, không sửa tay) — git ignore
@@ -51,9 +55,18 @@ bash skills/video-studio/scripts/doctor.sh
 python3 skills/video-studio/scripts/find-audio.py search "whoosh"
 python3 skills/video-studio/scripts/find-audio.py search "lofi" --kind music --min 60
 python3 skills/video-studio/scripts/find-audio.py get mk-sfx:1492=whoosh-fast --out media/content/<dự-án>/film/assets/sfx
+python3 skills/video-studio/scripts/sfx-track.py cues.json -o build/fx.wav --like edit.mp4   # rồi audio.py --music … --duck --effects build/fx.wav
 ```
 
 Tuỳ chọn khoá miễn phí để mở thêm nguồn: `FREESOUND_API_KEY` (freesound.org/apiv2/apply), `JAMENDO_CLIENT_ID` (devportal.jamendo.com).
+
+Dự án nhiều engine (ví dụ video unbox/sinh nhật có tiêu đề, nhạc, SFX):
+
+```bash
+python3 skills/video-studio/scripts/project.py init ten-du-an --aspect 9:16 --fps 30
+python3 skills/video-studio/scripts/project.py status media/content/ten-du-an   # việc đã xong / việc tiếp theo
+python3 skills/video-studio/scripts/finish.py media/content/ten-du-an/out/ten-du-an-reels.mp4
+```
 
 Trong Claude Code: “tải video này rồi cắt thành 3 shorts có phụ đề”, “làm video launch 20s cho app X”, “thêm lower third vào clip.mp4”… — `video-studio` sẽ chọn engine.
 
