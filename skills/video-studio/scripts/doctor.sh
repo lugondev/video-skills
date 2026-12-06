@@ -17,6 +17,8 @@ command -v npx >/dev/null && ok npx "" || no npx "brew install node"
 command -v pnpm >/dev/null && opt pnpm "$(pnpm -v) (motionclone build)" || opt pnpm "missing — only for motionclone: npm i -g pnpm"
 command -v manim >/dev/null && opt manim "present" || opt manim "missing — only for iart manim skill: pip install manim"
 python3 -c 'import faster_whisper' 2>/dev/null && opt whisper "faster-whisper" || opt whisper "missing — claude-shorts setup.sh / ghost-editor doctor install it"
+[ -n "${FREESOUND_API_KEY:-}" ] && opt freesound "key set" || opt freesound "no key — find-audio uses Openverse/Mixkit (free key: freesound.org/apiv2/apply)"
+[ -n "${JAMENDO_CLIENT_ID:-}" ] && opt jamendo "key set" || opt jamendo "no key — optional music source (devportal.jamendo.com)"
 nvidia-smi >/dev/null 2>&1 && opt cuda "present" || opt cuda "no NVIDIA GPU — MotionClone (diffusion) will not run here"
 
 echo "== vendor ($V)"

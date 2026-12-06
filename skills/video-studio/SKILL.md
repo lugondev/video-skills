@@ -1,6 +1,6 @@
 ---
 name: video-studio
-description: 'One entry point for every video job: download (yt-dlp), edit real footage with FFmpeg (ffmpeg-skill), turn a talking-head take into a reel (ghost-editor), cut a long video into Shorts/TikTok/Reels (claude-shorts), make generated videos from code with HyperFrames (HTML+GSAP) or Remotion (React), 3D with three.js, motion graphics from 50+ iart motion skills, and clone motion from a reference (motionclone, reverse-any-video). Use whenever the user mentions a video, clip, footage, reel, short, TikTok, YouTube link, captions, motion graphics, animation to MP4, explainer, launch film, intro, lower third, b-roll, or ffmpeg/remotion/hyperframes, in any language (e.g. Vietnamese "làm video", "cắt video", "tải video", "phụ đề").'
+description: 'One entry point for every video job: download (yt-dlp), edit real footage with FFmpeg (ffmpeg-skill), turn a talking-head take into a reel (ghost-editor), cut a long video into Shorts/TikTok/Reels (claude-shorts), make generated videos from code with HyperFrames (HTML+GSAP) or Remotion (React), 3D with three.js, motion graphics from 50+ iart motion skills, and clone motion from a reference (motionclone, reverse-any-video). Use whenever the user mentions a video, clip, footage, reel, short, TikTok, YouTube link, captions, motion graphics, animation to MP4, explainer, launch film, intro, lower third, b-roll, background music, sound effects / SFX, royalty-free or copyright-free audio, or ffmpeg/remotion/hyperframes, in any language (e.g. Vietnamese "làm video", "cắt video", "tải video", "phụ đề", "nhạc nền", "hiệu ứng âm thanh", "nhạc không bản quyền").'
 ---
 
 # video-studio
@@ -25,6 +25,7 @@ Never install or upgrade tools silently: say what and why.
 | The user wants… | Engine | Read first |
 |---|---|---|
 | Download a video/audio/subs from a URL (YouTube, TikTok, X, FB…) | yt-dlp | `references/download.md`, run `$S/fetch.sh` |
+| Find royalty-free background music or sound effects (whoosh, pop, riser, lofi bed…) | **find-audio** (local libs + Openverse + Mixkit, opt. Freesound/Jamendo) | `references/audio-sources.md`, run `$S/find-audio.py` |
 | Cut, trim, join, crop to 9:16, speed, captions from SRT, logo, music/ducking, loudness, export for a platform, check a file | **ffmpeg-skill** | `$V/kajisho5_ffmpeg-skill/SKILL.md` (scripts at `$V/kajisho5_ffmpeg-skill/scripts/`) |
 | Raw talking-head phone take → finished vertical reel (best takes, pause trim, word captions, SFX, B-roll, named styles) | **ghost-editor** | `$V/kurbaitaev_ghost-editor/SKILL.md` (its `$S` = `$V/kurbaitaev_ghost-editor`) |
 | Long video/podcast → several viral vertical clips with animated captions | **claude-shorts** | `$V/AgriciDaniel_claude-shorts/SKILL.md` (its `SHORTS_ROOT` = that dir) |
@@ -46,7 +47,7 @@ unless React/Remotion is named or already in the project. Details and trade-offs
 Every combined job has the same shape:
 
 ```
-SOURCE        yt-dlp (fetch.sh) · user files · stock/brand assets
+SOURCE        yt-dlp (fetch.sh) · user files · stock/brand assets · music/SFX (find-audio.py → assets/{music,sfx} + CREDITS.md)
   ↓ probe     ffmpeg-skill probe.py   (plan from real numbers: duration, fps, size, HDR, audio)
 EDIT          ffmpeg-skill (cut/silence/fit/sync/audio)  or ghost-editor / claude-shorts (whole reel)
 GENERATE      HyperFrames | Remotion | three.js | iart skill  → MP4, or alpha overlay (ProRes 4444 / WebM VP9)
@@ -60,6 +61,7 @@ Rules:
 - Generated overlays on footage: render at the footage's exact size and fps; keep alpha (`--keep-alpha` in ffmpeg-skill, ProRes 4444 or WebM in the renderer).
 - Footage-heavy edits with motion graphics: prefer putting the footage *in* the HyperFrames/Remotion timeline (one render) over two renders + composite.
 - Captions: words come from a transcript (ffmpeg-skill `caption.py --transcribe`, `hyperframes transcribe`, claude-shorts' whisper); never invent or rewrite what was said.
+- Music/SFX: only from `find-audio.py` sources or files the user supplies — never ripped from YouTube/TikTok/Spotify. CC BY → put `CREDITS.md` lines in the report under `Credits:`.
 - Never overwrite the user's source files. Work in a project folder; intermediate files in `build/`.
 
 Ready-made pipelines (YouTube link → Shorts, talking head → reel, launch film with real UI, data video, 3D intro,
@@ -78,6 +80,7 @@ Done: out/final.mp4 — 42.0 s, 1080x1920, 30 fps, H.264/AAC, -14.0 LUFS
 Route: yt-dlp → ffmpeg-skill cut → HyperFrames title (alpha) → overlay → export reels
 Check: reels — all checks pass
 Look: build/final_sheet.png (captions in safe area)
+Credits: (CC BY lines from assets/*/CREDITS.md, if any)
 Notes: …
 ```
 
