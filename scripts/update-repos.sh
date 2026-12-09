@@ -14,6 +14,8 @@ REPOS=(
   "LPengYang/MotionClone"                 # MotionClone (ICLR 2025, research)
   "codename-zen/motionclone"              # motionclone: đo & tái tạo web motion
   "zhuyansen/awesome-claude-video-skills" # danh sách claude video skills
+  "greensock/gsap-skills"                 # GSAP chính chủ: core, timeline, plugins, utils
+  "Vincentwei1021/video-shotcraft"        # promo sản phẩm (Remotion): 124 thẻ shot, aesthetic rules
   # 19 pack của iart-ai/motion-skills (mỗi pack là repo riêng)
   iart-ai/{tiktok,text-message,youtube,ecommerce,ad,explainer}-video-skills
   iart-ai/{data-animation,map-animation,web-animation,motion-design,kinetic-typography,freelance-motion,webgl-animation,manim,generative-illustration,javascript-animation,lower-thirds,b-roll,talking-head}-skills

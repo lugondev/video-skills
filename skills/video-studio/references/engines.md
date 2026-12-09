@@ -7,6 +7,8 @@
 | **Remotion** | React components → video | Programmatic/data-driven video, input props, batch, Lambda; huge ecosystem | Node, `npx create-video`; company license for orgs above the free tier | Quick one-off edit of footage |
 | **ghost-editor** | Opinionated pipeline for one talking-head take → 1080x1920 reel | Take selection, face-aware captions, SFX mix, B-roll QA, 19 named styles | Python, ffmpeg, whisper; optional GEMINI_API_KEY (B-roll checks), ElevenLabs; `scripts/doctor.sh`, `library_restore.py` (~60 MB) | Landscape screen recordings |
 | **claude-shorts** | Long video → scored short clips, Remotion captions | Interactive picking, audio-snapped cuts, Bold/Bounce/Clean captions, platform exports | faster-whisper venv (`setup.sh`), Node for Remotion | Single short clip with no transcript work |
+| **video-shotcraft** (Vincentwei1021) | Remotion product-promo kit: 124 shot recipe cards (intent, parameter table, known pitfalls) each with a tuned demo TSX; Ink Press template; 8-stage pipeline; judged aesthetic rules; independent final review | Cinematic promos of a real web/app UI (2.5D PageCam over 2x captures), beat sync (librosa grid, cuts ≤3 f), Freesound SFX, Motion Workbench editor (port 5198), JianYing (CapCut CN) export | Node + Remotion (company licence above the free tier); Playwright/headless browser for captures; Python + librosa for beat sync; optional `FREESOUND_API_KEY`. Docs in Chinese | Real footage edits; non-product films (use its cards as vocabulary only) |
+| **GSAP skills** (greensock, official) | API reference: core, timeline, plugins, utils, performance (+ scrolltrigger/react/frameworks for web) | Correct GSAP: position parameter, labels, eases, SplitText/MorphSVG/DrawSVG/MotionPath/Flip — all plugins free | Used inside HyperFrames compositions under its render rules (below) | Web-only parts (ScrollTrigger, useGSAP) in a render |
 | **three.js skills** (CloudAI-X) | Reference skills for three.js r186 (WebGL/WebGPU/TSL) | Correct 3D code: geometry, materials, lights, shaders, post, animation, loaders | Used inside a HyperFrames/Remotion composition (seeded, time-driven — no free-running RAF loops) | — |
 | **iart motion skills** (19 packs, 56 skills) | Format-specific craft skills with render→screenshot→check loop | TikTok captions, lower thirds, audiogram, whiteboard, isometric, chart race, logo sting, manim, Lottie, kinetic type… | Depends on skill (most: Node + headless browser + ffmpeg; manim: Python manim) | — |
 | **motionclone** (codename-zen) | Measure web motion → spec → rebuild → `verify` diff | Matching a hover/scroll/load animation numerically | Node 24, pnpm, Playwright Chromium; not on npm: build from `$V/codename-zen_motionclone` | Video-to-video generation |
@@ -66,3 +68,13 @@ npx remotion studio --no-open
 npx remotion render <CompId> out/video.mp4 --props=./props.json
 npx remotion render <CompId> out/overlay.mov --codec=prores --prores-profile=4444 --pixel-format=yuva444p10le
 ```
+
+## GSAP in video (official GSAP skills vs HyperFrames)
+
+The GSAP skills are written for live web pages; in HyperFrames the runtime owns the playhead. Keep from them the API
+(timeline position parameter, labels, defaults, eases, plugins, utils) and apply these overrides:
+- One `gsap.timeline({ paused: true })` per composition, registered on `window.__timelines[<composition-id>]`; never `.play()`, `repeat: -1`, `yoyo` loops without a finite end, `delay` chains, or `onUpdate` side effects that depend on wall time.
+- `fromTo()` for anything that must be right after a backward or random seek; give important tweens an explicit position.
+- `gsap.utils.random` / `shuffle` only with a fixed seed (or precomputed values); no ScrollTrigger, Observer, Draggable, Inertia, ScrollSmoother, `gsap.matchMedia`, `useGSAP`.
+- SplitText / measuring text: `await document.fonts.load(...)` first, then build the timeline, then register it.
+- Transforms and opacity, not `top/left/width/height` (gsap-performance agrees).

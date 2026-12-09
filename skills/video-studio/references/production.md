@@ -62,6 +62,23 @@ Small jobs skip stages, but never 4's WAIT for anything longer than about 20 s, 
 - Every licence in `CREDITS.md`; CC BY lines go in the report and the description.
 - `finish.py` PASS (WARNs explained), and you looked at the sheet.
 
+## Craft rules (from video-shotcraft, for every generated film)
+
+`SC` = `$V/Vincentwei1021_video-shotcraft`. Read `$SC/references/aesthetic-rules.md` (rules R pacing, Q look/camera, S sound,
+C copy, P process; each with a case and a self-check) before stage 6 and go through it at stage 8. The ones that bite most:
+- **Breathe:** key information holds still ≥ 1 s after it lands (brand wordmark always); a batch entrance ends with 0.5 s of stillness; the opening hero move gets ≥ 3 s. First drafts are almost always too fast: budget hold frames when timing the EDL.
+- **Acceleration, not speed:** no linear moves; batch entrances speed up (tie them to a physical metaphor, e.g. dealing cards), never uniform staggers.
+- **One move per shot,** and each technique (fly-in, stack, flip…) is the hero only once per film; cut repeated shots and taglines.
+- **Beat sync times, it does not shake:** with a beat-heavy track analyse the beat first (`$SC/references/music-beat-sync.md`), cut on beats, but whole-frame/camera hits ≤ 3 per film, ≥ 16 beats apart; other beats move elements only.
+- **Look grows from the product:** take fonts, sizes, spacing, radii and colours from the product's own design system; templates and cards lend motion and rhythm, never their skin.
+- **Real UI = real captures** (2x page textures + element cut-outs + layout coordinates); hand-built UI only for non-replica parts, and only if it is publish-grade. Customer, personal, internal or secret data is replaced with fake data before capture.
+- **Sound phrase:** riser → impact → sparkle on the key reveal; decorative glints on many elements at once look cheap.
+- **Cards are tuned code:** when using a shot card, read the card and its demo source; do not lower values marked as pitfalls (Remotion: copy the TSX; HyperFrames: port the same timings and eases to GSAP).
+
+Before delivering a film longer than ~20 s, run an **independent review** in a clean-context subagent against
+`$SC/references/final-review.md` + aesthetic-rules (inputs: the render, key frames, brief, EDL/storyboard, cards used);
+fix what it finds with frame-number evidence, then `finish.py`.
+
 ## Lessons from earlier projects (h3c-unbox, sinhnhat)
 
 - Each project re-wrote its own `make_shots.py` and `gen_film.py` → use `project.py` and keep only the film-specific generator (`build/gen_film.py` reading `edl.json`).

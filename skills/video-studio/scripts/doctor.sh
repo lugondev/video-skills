@@ -22,7 +22,7 @@ python3 -c 'import faster_whisper' 2>/dev/null && opt whisper "faster-whisper" |
 nvidia-smi >/dev/null 2>&1 && opt cuda "present" || opt cuda "no NVIDIA GPU — MotionClone (diffusion) will not run here"
 
 echo "== vendor ($V)"
-for r in kajisho5_ffmpeg-skill heygen-com_hyperframes remotion-dev_skills kurbaitaev_ghost-editor AgriciDaniel_claude-shorts CloudAI-X_threejs-skills iart-ai_motion-skills codename-zen_motionclone LPengYang_MotionClone zhuyansen_awesome-claude-video-skills; do
+for r in kajisho5_ffmpeg-skill heygen-com_hyperframes remotion-dev_skills kurbaitaev_ghost-editor AgriciDaniel_claude-shorts CloudAI-X_threejs-skills iart-ai_motion-skills codename-zen_motionclone LPengYang_MotionClone zhuyansen_awesome-claude-video-skills greensock_gsap-skills Vincentwei1021_video-shotcraft; do
   if [ -d "$V/$r/.git" ]; then ok "${r%%_*}" "${r#*_} @ $(git -C "$V/$r" log -1 --format='%h %cs')"; else no "${r#*_}" "scripts/update-repos.sh (repo root)"; fi
 done
 n=$(ls -d "$V"/iart-ai_*-skills 2>/dev/null | grep -vc "_motion-skills$"); [ "$n" -ge 19 ] && ok iart-packs "$n packs" || no iart-packs "scripts/update-repos.sh ($n/19 packs)"

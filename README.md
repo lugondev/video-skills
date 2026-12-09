@@ -10,6 +10,8 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | HyperFrames | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Video bằng HTML + GSAP, remake video, registry ~450 block, media-use (TTS, nhạc, ảnh), Figma, slideshow trình chiếu |
 | Ghost Editor | [kurbaitaev/ghost-editor](https://github.com/kurbaitaev/ghost-editor) | Talking-head thô → reel dọc hoàn chỉnh |
 | claude-shorts | [AgriciDaniel/claude-shorts](https://github.com/AgriciDaniel/claude-shorts) | Video dài → nhiều Shorts/TikTok/Reels có phụ đề động |
+| GSAP skills | [greensock/gsap-skills](https://github.com/greensock/gsap-skills) | Skill GSAP chính chủ (core, timeline, plugins, utils) — tra API khi viết HyperFrames, theo luật render của HyperFrames |
+| video-shotcraft | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | Promo sản phẩm web/app bằng Remotion: 124 thẻ shot + demo, template Ink Press, khớp nhịp, aesthetic rules & final review (dùng cho mọi phim) |
 | three.js skills | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 3D, shader, hậu kỳ |
 | Motion skills | [iart-ai/motion-skills](https://github.com/iart-ai/motion-skills) + 19 pack | 56 skill motion graphics theo định dạng |
 | motionclone | [codename-zen/motionclone](https://github.com/codename-zen/motionclone) | Đo & tái tạo chuyển động web |

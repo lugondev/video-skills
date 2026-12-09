@@ -1,6 +1,6 @@
 ---
 name: video-studio
-description: 'One entry point for every video job: download (yt-dlp), edit real footage with FFmpeg (ffmpeg-skill), turn a talking-head take into a reel (ghost-editor), cut a long video into Shorts/TikTok/Reels (claude-shorts), make generated videos from code with HyperFrames (HTML+GSAP) or Remotion (React), 3D with three.js, motion graphics from 50+ iart motion skills, and clone motion from a reference (motionclone, reverse-any-video). Use whenever the user mentions a video, clip, footage, reel, short, TikTok, YouTube link, captions, motion graphics, animation to MP4, explainer, launch film, intro, lower third, b-roll, background music, sound effects / SFX, royalty-free or copyright-free audio, or ffmpeg/remotion/hyperframes, in any language (e.g. Vietnamese "làm video", "cắt video", "tải video", "phụ đề", "nhạc nền", "hiệu ứng âm thanh", "nhạc không bản quyền").'
+description: 'One entry point for every video job: download (yt-dlp), edit real footage with FFmpeg (ffmpeg-skill), turn a talking-head take into a reel (ghost-editor), cut a long video into Shorts/TikTok/Reels (claude-shorts), make generated videos from code with HyperFrames (HTML+GSAP) or Remotion (React), cinematic product promos from a real web/app UI (video-shotcraft shot cards), official GSAP API skills, 3D with three.js, motion graphics from 50+ iart motion skills, and clone motion from a reference (motionclone, reverse-any-video). Use whenever the user mentions a video, clip, footage, reel, short, TikTok, YouTube link, captions, motion graphics, animation to MP4, explainer, launch film, intro, lower third, b-roll, background music, sound effects / SFX, royalty-free or copyright-free audio, or ffmpeg/remotion/hyperframes, in any language (e.g. Vietnamese "làm video", "cắt video", "tải video", "phụ đề", "nhạc nền", "hiệu ứng âm thanh", "nhạc không bản quyền").'
 ---
 
 # video-studio
@@ -10,7 +10,7 @@ A router over the best open-source video skills, kept in `vendor/` next to this 
 **that engine's own SKILL.md** and follow it. Do not re-invent what an engine already does.
 
 Below, `V` = absolute path of this skill's `vendor/` (resolve once: `V="$(cd <this dir>/vendor && pwd -P)"`),
-`S` = this skill's `scripts/`, `H` = `$V/heygen-com_hyperframes/skills`, `R` = `$V/remotion-dev_skills/skills`.
+`S` = this skill's `scripts/`, `H` = `$V/heygen-com_hyperframes/skills`, `R` = `$V/remotion-dev_skills/skills`, `G` = `$V/greensock_gsap-skills/skills`, `SC` = `$V/Vincentwei1021_video-shotcraft`.
 
 Reply in the user's language (Vietnamese if they wrote Vietnamese); keep commands, flags and report labels in English.
 
@@ -32,6 +32,9 @@ Never install or upgrade tools silently: say what and why.
 | Raw talking-head phone take → finished vertical reel (best takes, pause trim, word captions, SFX, B-roll, named styles) | **ghost-editor** | `$V/kurbaitaev_ghost-editor/SKILL.md` (its `$S` = `$V/kurbaitaev_ghost-editor`) |
 | Long video/podcast → several viral vertical clips with animated captions | **claude-shorts** | `$V/AgriciDaniel_claude-shorts/SKILL.md` (its `SHORTS_ROOT` = that dir) |
 | A video made from nothing: launch/promo, explainer, data/chart, title cards, kinetic type, music video, slideshow, captions over footage | **HyperFrames** (default generator) | `$H/hyperframes/SKILL.md`, CLI: `$H/hyperframes-cli/SKILL.md`; ready blocks (transitions, titles, captions, charts, grain…) before hand-building: `$H/hyperframes-registry/SKILL.md` |
+| Cinematic promo of the user's **own web/app product** from its real UI (dev server or URL → page captures, 2.5D page camera, beat-synced cuts, sound design) | **video-shotcraft** (Remotion) | `$SC/SKILL.md` → `references/pipeline.md` (shots: `references/shots/<group>/<card>.md` + the demo TSX it names; template: `template/TEMPLATE.md`). Docs are in Chinese: reply in the user's language. Skip its delivery self-promotion (tagging the author, showcase submission) and `publish/` unless the user asks |
+| One shot-card effect (dealt cards, spotlight hero, 3D card fly-through, kinetic word roll…) inside any film | shotcraft card as **motion vocabulary** | Pick from `$SC/references/shots/` (browse: vincentwei1021.github.io/video-shotcraft/library.html); Remotion → copy the demo TSX; HyperFrames → port its timing/eases/parameter table to a GSAP timeline, keeping the card's "known pitfalls" values |
+| GSAP API detail in a HyperFrames film: eases/CustomEase, stagger, nested timelines and labels, SplitText, MorphSVG, DrawSVG, MotionPath, Flip, gsap.utils | **official GSAP skills** as API reference | `$G/gsap-timeline`, `$G/gsap-core`, `$G/gsap-plugins`, `$G/gsap-utils`, `$G/gsap-performance` (`SKILL.md` each). HyperFrames rules win on conflicts (`$H/hyperframes/SKILL.md`, `engines.md` §GSAP in video). Never ScrollTrigger / gsap-react / gsap-frameworks in a render |
 | Same, but the user asks for Remotion / React, or a Remotion project exists | **Remotion** | `$R/remotion-best-practices/SKILL.md` (router), then `remotion-create`, `remotion-render`; captions `remotion-captions`, ready components `remotion-elements`, maps `remotion-maps` |
 | Remake / copy the style of an existing video | HyperFrames | `$H/reverse-any-video/SKILL.md`, `$H/style-sampling/SKILL.md` |
 | Port Remotion code to HyperFrames | HyperFrames | `$H/remotion-to-hyperframes/SKILL.md` |
@@ -44,6 +47,7 @@ Never install or upgrade tools silently: say what and why.
 | Transfer camera/object motion of a reference video into an AI-generated video (diffusion) | MotionClone (research, CUDA GPU) | `$V/LPengYang_MotionClone/README.md` — tell the user it needs an NVIDIA GPU and model weights; usually not runnable on a Mac |
 | Which skill exists for X? | awesome list | `$V/zhuyansen_awesome-claude-video-skills/README.md` (600+ graded repos) |
 
+Any generated film (HyperFrames, Remotion or shotcraft): pacing, motion and sound follow `$SC/references/aesthetic-rules.md` (see `references/production.md` §Craft rules).
 Several rows apply → it is a **project** (section 2, `references/production.md`). Unsure between HyperFrames and Remotion → HyperFrames,
 unless React/Remotion is named or already in the project. Details and trade-offs: `references/engines.md`.
 
