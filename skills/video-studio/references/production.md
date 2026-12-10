@@ -47,7 +47,7 @@ Small jobs skip stages, but never 4's WAIT for anything longer than about 20 s, 
 
 - **Size/fps:** everything is made at `project.json` size and fps, CFR. Never upscale in the last step. `finish.py` fails on a mismatch.
 - **Cuts:** `cut.py --accurate` (`project.py shots` does this). A stream-copy cut snaps to keyframes and the timeline drifts (seen: +0.13 s per shot).
-- **Footage into HyperFrames:** H.264 yuv420p shots from `project.py shots`. Use `data-has-audio="true"` only when the shot's own sound is wanted. One owner per audio source: VO track, music track, SFX tracks.
+- **Footage into HyperFrames:** H.264 yuv420p shots from `project.py shots`. Phone HDR (HLG/PQ, 10-bit BT.2020) is tone-mapped to SDR BT.709 there (`color.py --to-sdr`): one HDR shot left in makes HyperFrames render HDR HEVC Main10, wrong for social. Use `data-has-audio="true"` only when the shot's own sound is wanted. One owner per audio source: VO track, music track, SFX tracks.
 - **Overlays rendered separately:** ProRes 4444 / WebM VP9 with alpha at the exact size/fps; composite with `overlay.py`.
 - **Audio:** 48 kHz. Levels: VO about −16 LUFS before mix; music −18…−22 dB under VO with `--duck` (HyperFrames `data-volume` ≈ 0.12–0.18); SFX `--effects-volume -10` dB (`data-volume` ≈ 0.3). **Loudness is finished last**, on the final file (`finish.py`), not by hand after export.
 - **Captions:** words from the transcript, never rewritten. Keep them inside the platform's safe zone (`look.py --safe reels`). Max about 2 lines, about 32 characters per line on 9:16.

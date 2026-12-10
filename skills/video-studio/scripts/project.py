@@ -79,6 +79,20 @@ def run(cmd):
     return p.returncode, doc
 
 
+HDR_TRC = ("smpte2084", "arib-std-b67")
+
+
+def is_hdr(p):
+    """PQ/HLG transfer or BT.2020 primaries (phone HDR footage)."""
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=color_transfer,color_primaries", "-of", "json", p], capture_output=True, text=True)
+    try:
+        st = json.loads(r.stdout)["streams"][0]
+    except (json.JSONDecodeError, KeyError, IndexError):
+        return False
+    return st.get("color_transfer") in HDR_TRC or st.get("color_primaries") == "bt2020"
+
+
 def media_len(p):
     r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", p],
                        capture_output=True, text=True)
@@ -144,7 +158,7 @@ def cmd_status(a):
 def make_shot(d, pj, s):
     sid = s["id"]
     key = {k: s.get(k) for k in ("src", "in", "dur", "crop_x", "crop_y", "zoom")}
-    key.update(fmt=[pj["width"], pj["height"], pj["fps"]], v=2)
+    key.update(fmt=[pj["width"], pj["height"], pj["fps"]], v=3)
     cuts = os.path.join(d, "build", "cuts")
     stamp = os.path.join(cuts, sid + ".json")
     out = os.path.join(d, "film", "assets", "shots", sid + ".mp4")
@@ -154,6 +168,7 @@ def make_shot(d, pj, s):
     if not os.path.exists(src):
         return f"{sid}: FAIL missing source {src}"
     W, H, fps = str(pj["width"]), str(pj["height"]), str(pj["fps"])
+    note = ""
     if src.lower().endswith(IMG):
         cmd = ["python3", F + "/insert.py", src, "--duration", str(s["dur"]), "--width", W, "--height", H, "--fps", fps,
                "--zoom", s.get("zoom", "in"), "-o", out, "--overwrite", "--json-brief"]
@@ -176,10 +191,18 @@ def make_shot(d, pj, s):
         if code:
             return f"{sid}: FAIL fit: {doc.get('error', {}).get('message')}"
         os.remove(cut)
+        # Phone HDR (HLG/PQ, 10-bit BT.2020) would make HyperFrames render HDR HEVC: tone-map to SDR BT.709 H.264.
+        if is_hdr(out):
+            sdr = os.path.join(cuts, sid + "_sdr.mp4")
+            p = subprocess.run(["python3", F + "/color.py", out, "--to-sdr", "-o", sdr], capture_output=True, text=True)
+            if p.returncode or not os.path.exists(sdr):
+                return f"{sid}: FAIL to-sdr: {(p.stderr or p.stdout)[-300:]}"
+            os.replace(sdr, out)
+            note = "  (HDR → SDR)"
     json.dump(key, open(stamp, "w"))
     got = media_len(out) or 0
     off = "" if abs(got - float(s["dur"])) <= 1.0 / pj["fps"] + 0.01 else f"  WARN length {got:.3f}s ≠ EDL {s['dur']}s"
-    return f"{sid}: ok {os.path.relpath(out, d)} ({got:.2f}s){off}"
+    return f"{sid}: ok {os.path.relpath(out, d)} ({got:.2f}s){note}{off}"
 
 
 def cmd_shots(a):
