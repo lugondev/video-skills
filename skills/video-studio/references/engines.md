@@ -9,6 +9,7 @@
 | **claude-shorts** | Long video → scored short clips, Remotion captions | Interactive picking, audio-snapped cuts, Bold/Bounce/Clean captions, platform exports | faster-whisper venv (`setup.sh`), Node for Remotion | Single short clip with no transcript work |
 | **video-shotcraft** (Vincentwei1021) | Remotion product-promo kit: 124 shot recipe cards (intent, parameter table, known pitfalls) each with a tuned demo TSX; Ink Press template; 8-stage pipeline; judged aesthetic rules; independent final review | Cinematic promos of a real web/app UI (2.5D PageCam over 2x captures), beat sync (librosa grid, cuts ≤3 f), Freesound SFX, Motion Workbench editor (port 5198), JianYing (CapCut CN) export | Node + Remotion (company licence above the free tier); Playwright/headless browser for captures; Python + librosa for beat sync; optional `FREESOUND_API_KEY`. Docs in Chinese | Real footage edits; non-product films (use its cards as vocabulary only) |
 | **GSAP skills** (greensock, official) | API reference: core, timeline, plugins, utils, performance (+ scrolltrigger/react/frameworks for web) | Correct GSAP: position parameter, labels, eases, SplitText/MorphSVG/DrawSVG/MotionPath/Flip — all plugins free | Used inside HyperFrames compositions under its render rules (below) | Web-only parts (ScrollTrigger, useGSAP) in a render |
+| **LumReels** (lumtekvn) | Text + one of 100+ style templates (each a written style guide: palette, fonts, layout %, per-second timeline, self-check) → AI-written HTML/SVG/WebGL scene → HyperFrames MP4 | Fast styled reels from a sentence; 25 Vietnamese-safe fonts + font check; built-in DSP music/SFX from `audio.json`, VN (VieNeu) / EN (Kokoro) voice, −14 LUFS; batch one text × up to 12 styles; 9:16 · 16:9 · 4:3 · 3:4; 3 s – 10 min | Node 22+, ffmpeg, Chrome; `npm ci` in `$LR` once (~220 MB); optional `pip install vieneu` / `kokoro soundfile` / `edge-tts` for voice | Footage edits; a custom look outside its styles (plain HyperFrames) |
 | **three.js skills** (CloudAI-X) | Reference skills for three.js r186 (WebGL/WebGPU/TSL) | Correct 3D code: geometry, materials, lights, shaders, post, animation, loaders | Used inside a HyperFrames/Remotion composition (seeded, time-driven — no free-running RAF loops) | — |
 | **iart motion skills** (19 packs, 56 skills) | Format-specific craft skills with render→screenshot→check loop | TikTok captions, lower thirds, audiogram, whiteboard, isometric, chart race, logo sting, manim, Lottie, kinetic type… | Depends on skill (most: Node + headless browser + ffmpeg; manim: Python manim) | — |
 | **motionclone** (codename-zen) | Measure web motion → spec → rebuild → `verify` diff | Matching a hover/scroll/load animation numerically | Node 24, pnpm, Playwright Chromium; not on npm: build from `$V/codename-zen_motionclone` | Video-to-video generation |
@@ -78,3 +79,24 @@ The GSAP skills are written for live web pages; in HyperFrames the runtime owns 
 - `gsap.utils.random` / `shuffle` only with a fixed seed (or precomputed values); no ScrollTrigger, Observer, Draggable, Inertia, ScrollSmoother, `gsap.matchMedia`, `useGSAP`.
 - SplitText / measuring text: `await document.fonts.load(...)` first, then build the timeline, then register it.
 - Transforms and opacity, not `top/left/width/height` (gsap-performance agrees).
+
+## LumReels (text → styled reel)
+
+`LR=$V/lumtekvn_lumreels`. Run its CLI, never `npm start` (it self-updates with `git pull` and dirties the vendor copy).
+Always `--mode manual`: you are the scene writer, so the user's API key / Claude Code budget is not spent by a second agent.
+
+```bash
+(cd $LR && npm ci)                                              # once, and after update-repos changes package-lock
+node $LR/cli.mjs templates                                      # id, origin, group, name (✓ = has guidance)
+node $LR/cli.mjs make --template 009 --content nd.txt --duration 30 [--ratio 16:9] --mode manual --json   # → jobs/<id>/PROMPT.md
+#   several styles: --template 009,045,062 (≤ 12) → one job each
+# in $LR/jobs/<id>/: follow PROMPT.md exactly (brief.json + scene/index.html + scene/audio.json), then
+(cd $LR/jobs/<id> && node ../../engine/preview.mjs scene -o preview.jpg)   # 4×4 grid — open it, answer the template's §12 self-check
+node $LR/cli.mjs render <id> --quality delivery                 # → $LR/jobs/<id>/out.mp4 (audio mixed from audio.json)
+node $LR/cli.mjs audio <id> --music epic --voice "Thiện Minh"   # re-voice / re-score without re-rendering pixels
+```
+
+- `PROMPT.md` is the contract (template guidance + `engine/AUTHORING.md` + rules): keep to the job folder, only `./lib`, no network, every frame a pure function of `t`, only its 25 fonts. Don't copy the guidance's example text onto the video; numbers must be computed for real.
+- Copy `out.mp4` into the project (`media/content/<name>/out/`) and run `finish.py` there; jobs in `$LR/jobs/` are scratch (git-ignored) and can be deleted.
+- In a multi-engine project a LumReels clip is a **shot**: render it at the project ratio, then place it in the EDL like footage.
+- Its experimental `node $LR/cli.mjs edit` (talking head, Vietnamese Whisper large-v3) and `long` (long video → reels) need `node $LR/edit/setup.mjs` (~6 GB). Default to ghost-editor / claude-shorts; offer these when the speech is Vietnamese and the user accepts the install.

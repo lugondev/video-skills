@@ -16,6 +16,7 @@ REPOS=(
   "zhuyansen/awesome-claude-video-skills" # danh sách claude video skills
   "greensock/gsap-skills"                 # GSAP chính chủ: core, timeline, plugins, utils
   "Vincentwei1021/video-shotcraft"        # promo sản phẩm (Remotion): 124 thẻ shot, aesthetic rules
+  "lumtekvn/lumreels"                     # chữ → reel dọc theo 100+ mẫu phong cách (HyperFrames), font/giọng tiếng Việt
   # 19 pack của iart-ai/motion-skills (mỗi pack là repo riêng)
   iart-ai/{tiktok,text-message,youtube,ecommerce,ad,explainer}-video-skills
   iart-ai/{data-animation,map-animation,web-animation,motion-design,kinetic-typography,freelance-motion,webgl-animation,manim,generative-illustration,javascript-animation,lower-thirds,b-roll,talking-head}-skills
@@ -34,6 +35,9 @@ for r in "${REPOS[@]}"; do
   fi
   [ -d "$d/.git" ] && echo "  @ $(git -C "$d" log -1 --format='%h %cs')"
 done
+# LumReels: đã cài deps thì đồng bộ lại theo package-lock (npm ci không sửa lockfile → vendor vẫn sạch)
+LR="$VENDOR/lumtekvn_lumreels"
+if [ -d "$LR/node_modules" ]; then echo "↻ npm ci lumreels"; (cd "$LR" && npm ci --no-audit --no-fund --loglevel=error) || echo "  ! npm ci lỗi: lumreels"; fi
 # yt-dlp: cài/cập nhật binary (không cần source)
 if command -v brew >/dev/null; then
   export HOMEBREW_NO_INSTALL_CLEANUP=1

@@ -12,6 +12,7 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | claude-shorts | [AgriciDaniel/claude-shorts](https://github.com/AgriciDaniel/claude-shorts) | Video dài → nhiều Shorts/TikTok/Reels có phụ đề động |
 | GSAP skills | [greensock/gsap-skills](https://github.com/greensock/gsap-skills) | Skill GSAP chính chủ (core, timeline, plugins, utils) — tra API khi viết HyperFrames, theo luật render của HyperFrames |
 | video-shotcraft | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | Promo sản phẩm web/app bằng Remotion: 124 thẻ shot + demo, template Ink Press, khớp nhịp, aesthetic rules & final review (dùng cho mọi phim) |
+| LumReels | [lumtekvn/lumreels](https://github.com/lumtekvn/lumreels) | Chữ → video dọc theo 100+ mẫu phong cách (AI viết cảnh HTML/WebGL, render HyperFrames), font + giọng tiếng Việt, nhạc/SFX sẵn |
 | three.js skills | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 3D, shader, hậu kỳ |
 | Motion skills | [iart-ai/motion-skills](https://github.com/iart-ai/motion-skills) + 19 pack | 56 skill motion graphics theo định dạng |
 | motionclone | [codename-zen/motionclone](https://github.com/codename-zen/motionclone) | Đo & tái tạo chuyển động web |
@@ -72,4 +73,4 @@ python3 skills/video-studio/scripts/finish.py media/content/ten-du-an/out/ten-du
 
 Trong Claude Code: “tải video này rồi cắt thành 3 shorts có phụ đề”, “làm video launch 20s cho app X”, “thêm lower third vào clip.mp4”… — `video-studio` sẽ chọn engine.
 
-Một số engine cần cài thêm khi dùng lần đầu (skill sẽ hỏi trước): venv faster-whisper cho claude-shorts (`setup.sh`), `doctor.sh` + thư viện SFX cho ghost-editor (khóa Gemini tùy chọn), build motionclone bằng pnpm, `manim` cho skill toán.
+Một số engine cần cài thêm khi dùng lần đầu (skill sẽ hỏi trước): venv faster-whisper cho claude-shorts (`setup.sh`), `doctor.sh` + thư viện SFX cho ghost-editor (khóa Gemini tùy chọn), build motionclone bằng pnpm, `npm ci` trong `vendor/lumtekvn_lumreels` cho LumReels, `manim` cho skill toán.
