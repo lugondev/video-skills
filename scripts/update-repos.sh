@@ -17,6 +17,14 @@ REPOS=(
   "greensock/gsap-skills"                 # GSAP chính chủ: core, timeline, plugins, utils
   "Vincentwei1021/video-shotcraft"        # promo sản phẩm (Remotion): 124 thẻ shot, aesthetic rules
   "lumtekvn/lumreels"                     # chữ → reel dọc theo 100+ mẫu phong cách (HyperFrames), font/giọng tiếng Việt
+  "Vibha-Ramprakash/claude-video-effects" # 56 hiệu ứng talking-head (face track, chữ sau đầu, orbit, spotlight…)
+  "artemnovitckii/claude-animation-skills" # 11 style hoạt hình reel: stick-figure, zach-3d, low-poly, voxel, kurzgesagt, map-route…
+  "JDhruv14/line-art-animation"           # nhân vật & cảnh vẽ nét mực SVG/TS chuyển động, xuất video
+  "Tejashmakwana/motionmaxxing"           # motion director + gate đo (look.py, lint.mjs) chống AI slop cho HyperFrames
+  "diffusionstudio/lottie"                # tạo animation Lottie/Bodymovin JSON chuẩn Skia Skottie
+  "heygen-com/skills"                     # HeyGen AI avatar, video agent & dịch/lồng tiếng video (cần HEYGEN_API_KEY)
+  "vincentsch/explainroo"                 # explainer nhanh có giọng local Kokoro + word timing Whisper (không cần API key)
+  "OpenMontageInc/OpenMontage"            # route chuyên biệt: AI video gen (Veo/Sora/Kling/Seedance/ComfyUI), stock montage, Blender 3D world
   # 19 pack của iart-ai/motion-skills (mỗi pack là repo riêng)
   iart-ai/{tiktok,text-message,youtube,ecommerce,ad,explainer}-video-skills
   iart-ai/{data-animation,map-animation,web-animation,motion-design,kinetic-typography,freelance-motion,webgl-animation,manim,generative-illustration,javascript-animation,lower-thirds,b-roll,talking-head}-skills

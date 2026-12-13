@@ -19,10 +19,11 @@ command -v manim >/dev/null && opt manim "present" || opt manim "missing — onl
 python3 -c 'import faster_whisper' 2>/dev/null && opt whisper "faster-whisper" || opt whisper "missing — claude-shorts setup.sh / ghost-editor doctor install it"
 [ -n "${FREESOUND_API_KEY:-}" ] && opt freesound "key set" || opt freesound "no key — find-audio uses Openverse/Mixkit (free key: freesound.org/apiv2/apply)"
 [ -n "${JAMENDO_CLIENT_ID:-}" ] && opt jamendo "key set" || opt jamendo "no key — optional music source (devportal.jamendo.com)"
+[ -n "${HEYGEN_API_KEY:-}" ] && opt heygen "key set" || opt heygen "no key — only for heygen-skills (avatar/translate)"
 nvidia-smi >/dev/null 2>&1 && opt cuda "present" || opt cuda "no NVIDIA GPU — MotionClone (diffusion) will not run here"
 
 echo "== vendor ($V)"
-for r in kajisho5_ffmpeg-skill heygen-com_hyperframes remotion-dev_skills kurbaitaev_ghost-editor AgriciDaniel_claude-shorts CloudAI-X_threejs-skills iart-ai_motion-skills codename-zen_motionclone LPengYang_MotionClone zhuyansen_awesome-claude-video-skills greensock_gsap-skills Vincentwei1021_video-shotcraft lumtekvn_lumreels; do
+for r in kajisho5_ffmpeg-skill heygen-com_hyperframes remotion-dev_skills kurbaitaev_ghost-editor AgriciDaniel_claude-shorts CloudAI-X_threejs-skills iart-ai_motion-skills codename-zen_motionclone LPengYang_MotionClone zhuyansen_awesome-claude-video-skills greensock_gsap-skills Vincentwei1021_video-shotcraft lumtekvn_lumreels Vibha-Ramprakash_claude-video-effects artemnovitckii_claude-animation-skills JDhruv14_line-art-animation Tejashmakwana_motionmaxxing diffusionstudio_lottie heygen-com_skills vincentsch_explainroo OpenMontageInc_OpenMontage; do
   if [ -d "$V/$r/.git" ]; then ok "${r%%_*}" "${r#*_} @ $(git -C "$V/$r" log -1 --format='%h %cs')"; else no "${r#*_}" "scripts/update-repos.sh (repo root)"; fi
 done
 [ -d "$V/lumtekvn_lumreels/node_modules/hyperframes" ] && opt lumreels "npm deps installed" || opt lumreels "deps missing — only for LumReels: (cd $V/lumtekvn_lumreels && npm install)"

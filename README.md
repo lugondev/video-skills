@@ -9,10 +9,18 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | Remotion | [remotion-dev/skills](https://github.com/remotion-dev/skills) | Video bằng React |
 | HyperFrames | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Video bằng HTML + GSAP, remake video, registry ~450 block, media-use (TTS, nhạc, ảnh), Figma, slideshow trình chiếu |
 | Ghost Editor | [kurbaitaev/ghost-editor](https://github.com/kurbaitaev/ghost-editor) | Talking-head thô → reel dọc hoàn chỉnh |
+| claude-video-effects | [Vibha-Ramprakash/claude-video-effects](https://github.com/Vibha-Ramprakash/claude-video-effects) | 56 hiệu ứng talking-head (face tracking, chữ sau đầu, orbit, glass widgets…) |
 | claude-shorts | [AgriciDaniel/claude-shorts](https://github.com/AgriciDaniel/claude-shorts) | Video dài → nhiều Shorts/TikTok/Reels có phụ đề động |
 | GSAP skills | [greensock/gsap-skills](https://github.com/greensock/gsap-skills) | Skill GSAP chính chủ (core, timeline, plugins, utils) — tra API khi viết HyperFrames, theo luật render của HyperFrames |
 | video-shotcraft | [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) | Promo sản phẩm web/app bằng Remotion: 124 thẻ shot + demo, template Ink Press, khớp nhịp, aesthetic rules & final review (dùng cho mọi phim) |
+| motionmaxxing | [Tejashmakwana/motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) | Đạo diễn motion & gate đo (`look.py`, `lint.mjs`) chống "AI slop" cho phim HyperFrames/HTML |
 | LumReels | [lumtekvn/lumreels](https://github.com/lumtekvn/lumreels) | Chữ → video dọc theo 100+ mẫu phong cách (AI viết cảnh HTML/WebGL, render HyperFrames), font + giọng tiếng Việt, nhạc/SFX sẵn |
+| claude-animation-skills | [artemnovitckii/claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) | 11 style hoạt hình reel: stick-figure, zach-3d-films, low-poly, minecraft voxel, kurzgesagt, dan-koe, map-route, breakdown, graph |
+| line-art-animation | [JDhruv14/line-art-animation](https://github.com/JDhruv14/line-art-animation) | Hoạt hình nét mực SVG/TS (nhân vật đi/chạy/phản ứng, cảnh phố/quán, ngày/đêm, xuất video) |
+| Lottie (text-to-lottie) | [diffusionstudio/lottie](https://github.com/diffusionstudio/lottie) | Tạo animation Lottie/Bodymovin JSON chuẩn Skia Skottie (logo, icon, UI microinteraction, lower third) |
+| HeyGen Skills | [heygen-com/skills](https://github.com/heygen-com/skills) | AI Avatar, v3 Video Agent & dịch/lồng tiếng video khớp khẩu hình (cần `HEYGEN_API_KEY`) |
+| explainroo | [vincentsch/explainroo](https://github.com/vincentsch/explainroo) | Explainer nhanh không cần API key (Kokoro TTS local + Whisper word timing + Canvas) |
+| OpenMontage | [OpenMontageInc/OpenMontage](https://github.com/OpenMontageInc/OpenMontage) | Route chuyên biệt: tạo clip bằng AI video gen (Veo/Sora/Kling/Seedance/ComfyUI), ghép stock footage (Pexels/Pixabay), dựng cảnh 3D Blender & storyboard Backlot (`AGPL-3.0`) |
 | three.js skills | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 3D, shader, hậu kỳ |
 | Motion skills | [iart-ai/motion-skills](https://github.com/iart-ai/motion-skills) + 19 pack | 56 skill motion graphics theo định dạng |
 | motionclone | [codename-zen/motionclone](https://github.com/codename-zen/motionclone) | Đo & tái tạo chuyển động web |
@@ -73,4 +81,4 @@ python3 skills/video-studio/scripts/finish.py media/content/ten-du-an/out/ten-du
 
 Trong Claude Code: “tải video này rồi cắt thành 3 shorts có phụ đề”, “làm video launch 20s cho app X”, “thêm lower third vào clip.mp4”… — `video-studio` sẽ chọn engine.
 
-Một số engine cần cài thêm khi dùng lần đầu (skill sẽ hỏi trước): venv faster-whisper cho claude-shorts (`setup.sh`), `doctor.sh` + thư viện SFX cho ghost-editor (khóa Gemini tùy chọn), build motionclone bằng pnpm, `npm ci` trong `vendor/lumtekvn_lumreels` cho LumReels, `manim` cho skill toán.
+Một số engine cần cài thêm khi dùng lần đầu (skill sẽ hỏi trước): venv faster-whisper cho claude-shorts (`setup.sh`), `doctor.sh` + thư viện SFX cho ghost-editor (khóa Gemini tùy chọn), `setup.sh` cho `claude-video-effects`, `./install.sh` trong `artemnovitckii_claude-animation-skills`, `npx explainroo doctor --fetch` cho explainroo, `HEYGEN_API_KEY` + CLI cho HeyGen skills, venv riêng (`requirements.txt`) + `.env` API key cho OpenMontage, build motionclone bằng pnpm, `npm ci` trong `vendor/lumtekvn_lumreels` cho LumReels, `manim` cho skill toán.
