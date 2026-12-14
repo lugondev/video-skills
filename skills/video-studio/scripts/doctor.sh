@@ -19,6 +19,7 @@ command -v manim >/dev/null && opt manim "present" || opt manim "missing — onl
 python3 -c 'import faster_whisper' 2>/dev/null && opt whisper "faster-whisper" || opt whisper "missing — claude-shorts setup.sh / ghost-editor doctor install it"
 [ -n "${FREESOUND_API_KEY:-}" ] && opt freesound "key set" || opt freesound "no key — find-audio uses Openverse/Mixkit (free key: freesound.org/apiv2/apply)"
 [ -n "${JAMENDO_CLIENT_ID:-}" ] && opt jamendo "key set" || opt jamendo "no key — optional music source (devportal.jamendo.com)"
+t=$(python3 "$HERE/tts.py" doctor 2>/dev/null) && opt vieneu-tts "${t#ok }" || opt vieneu-tts "not installed — Vietnamese voice: python3 $HERE/tts.py install"
 [ -n "${HEYGEN_API_KEY:-}" ] && opt heygen "key set" || opt heygen "no key — only for heygen-skills (avatar/translate)"
 nvidia-smi >/dev/null 2>&1 && opt cuda "present" || opt cuda "no NVIDIA GPU — MotionClone (diffusion) will not run here"
 

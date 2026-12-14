@@ -1,0 +1,14 @@
+{
+ "name": "ZORVA Graphite",
+ "about": "nền graphite, chữ trắng, nhấn lime; hợp mở đầu mạnh, giới thiệu sản phẩm",
+ "fonts": [
+  "archivo",
+  "be-vietnam-pro",
+  "ibm-plex-mono"
+ ],
+ "motion": {
+  "ease": "power4.out",
+  "dur": 0.45
+ },
+ "guide": "Feels like a calibrated workshop: graphic, immediate, honest. Big stamped titles, one coloured phrase. Orange = action and path, lime = the finished, real thing: never decoration. Numbers, materials and settings in .vs-data (mono). Plain words with proof; no superlatives, no fake futurism. Never shorten the mark to a lone Z. Moves are decisive and settle without wobble."
+}

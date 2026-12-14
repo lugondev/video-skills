@@ -1,23 +1,38 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video studio: mascot &amp; style</title>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video studio: profile nhân vật</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#f3f4f2;color:#1b211c;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 340px}
-#stage{position:relative;height:100vh;overflow:hidden;position:sticky;top:0}#title{position:absolute;left:6%;top:6%;right:6%;margin:0;font-size:clamp(28px,4.4vw,64px)}#cap{position:absolute;left:6%;bottom:5%;font-size:clamp(16px,1.6vw,24px)}
-#m{position:absolute;left:14%;right:14%;bottom:13%;height:62%}aside{padding:24px 22px;background:#fff;border-left:1px solid #dde0da}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#f3f4f2;color:#1b211c;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+#stage{height:100vh;overflow:hidden;position:sticky;top:0}#art{position:absolute;left:50%;top:22%;width:46%;aspect-ratio:8/5}#title{position:absolute;left:6%;top:6%;right:6%;margin:0;font-size:clamp(28px,4.4vw,64px)}#cap{position:absolute;left:6%;bottom:5%;font-size:clamp(16px,1.6vw,24px)}
+#m{position:absolute;left:10%;right:10%;bottom:14%;height:66%}.duo #m{left:-4%;right:36%}#m2{position:absolute;left:58%;right:2%;bottom:14%;height:60%}aside{padding:24px 22px;background:#fff;border-left:1px solid #dde0da}
 h2{font-size:13px;font-weight:650;margin:22px 0 8px;color:#5b665d}h2:first-child{margin-top:0}
 .row{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;min-height:40px;padding:7px 13px;border:1px solid #c9cec6;border-radius:9px;background:#fff;color:inherit;cursor:pointer}button:hover{border-color:#58705c}button:focus-visible{outline:3px solid #8fc59a;outline-offset:1px}button[aria-pressed=true]{background:#20472b;border-color:#20472b;color:#fff}
-pre{white-space:pre-wrap;word-break:break-word;background:#f3f4f2;border-radius:9px;padding:12px;font-size:13px;margin:0 0 8px}p{margin:8px 0;color:#5b665d}
+#profiles button{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px}#profiles img{width:52px;height:52px;object-fit:contain;background:#f3f4f2;border-radius:7px}
+dl{display:grid;grid-template-columns:92px 1fr;gap:6px 10px;margin:14px 0 0}dt{color:#5b665d}dd{margin:0}.row[hidden],h2[hidden]{display:none}.sw{display:inline-block;width:24px;height:24px;border-radius:6px;border:1px solid #0002;margin-right:5px;vertical-align:middle}
+pre{white-space:pre-wrap;word-break:break-word;background:#f3f4f2;border-radius:9px;padding:12px;font-size:13px;margin:0 0 8px}
 @media(max-width:800px){body{display:block}#stage{height:62vh}aside{border:0}}
 </style><style id="css"></style></head><body>
-<main id="stage" class="vs-bg"><h1 id="title" class="vs-title">In 3D dễ hơn bạn nghĩ</h1><div id="m"></div><div id="cap" class="vs-caption">Phụ đề mẫu</div></main>
-<aside><h2>Mascot</h2><div class="row" id="mascots"></div><h2>Style</h2><div class="row" id="styles"></div><p id="about"></p><h2>Động tác</h2><div class="row" id="poses"></div>
-<h2>Dùng cho một video</h2><pre id="one"></pre><h2>Nhớ làm mặc định của tôi</h2><pre id="mem"></pre></aside>
+<main id="stage" class="vs-bg"><h1 id="title" class="vs-title"></h1><div id="art"></div><div id="m"></div><div id="m2"></div><div id="cap" class="vs-caption"></div></main>
+<aside><h2>Profile</h2><div class="row" id="profiles"></div><dl id="card"></dl>
+<h2 id="whoh">Ai diễn</h2><div class="row" id="who"></div><h2>Động tác và âm thanh (bấm để nghe)</h2><div class="row" id="poses"></div>
+<h2>Minh hoạ</h2><div class="row" id="arts"></div><h2>Thử mascot khác</h2><div class="row" id="mascots"></div><h2>Thử style khác</h2><div class="row" id="styles"></div>
+<h2>Dùng cho một video</h2><pre id="one"></pre><h2>Nhớ làm lựa chọn của tôi</h2><pre id="mem"></pre></aside>
 <script>/*CODE*/</script><script>
-const I=/*INFO*/null,$=i=>document.getElementById(i);let s={...I.start},pose='wave',t0=0,rig;
-if(!I.styles[s.style])s.style=Object.keys(I.styles)[0];
-const row=(id,list,cur,fn)=>{$(id).textContent='';for(const[k,n]of list){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{fn(k);draw()};$(id).append(b)}};
-function draw(){row('mascots',[...Object.entries(I.mascots).map(([k,v])=>[k,v.name]),['none','Không dùng']],s.mascot,k=>s.mascot=k);row('styles',Object.entries(I.styles).map(([k,v])=>[k,v.name]),s.style,k=>s.style=k);row('poses',VideoMascot.STANDARD.map(p=>[p,p]),pose,k=>pose=k);
-$('css').textContent=I.styles[s.style].css;$('about').textContent=I.styles[s.style].about;$('m').style.display='';rig=VideoMascot.mount($('m'),{mascot:s.mascot,autoSeek:false,cues:[{at:0,do:'idle'},{at:.25,do:pose}]});t0=performance.now();
-$('one').textContent=`studio.py apply <project> --mascot ${s.mascot} --style ${s.style}`;$('mem').textContent=`studio.py prefer --mascot ${s.mascot} --style ${s.style}`}
-draw();(function f(){rig.seek((performance.now()-t0)/1000);requestAnimationFrame(f)})();
+const I=/*INFO*/null,$=i=>document.getElementById(i);let s={...I.start},pose='intro',who='both',artn='none',pic,t0=0,rig,rig2,snd=[];
+if(!I.profiles[s.profile])s.profile=Object.keys(I.profiles)[0];if(!I.styles[s.style])s.style=I.profiles[s.profile].style;
+const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
+const row=(id,list,cur,fn)=>{$(id).textContent='';for(const[k,n,img]of list){const b=el('button');if(img){const i=el('img');i.src=img;i.alt='';b.append(i)}b.append(n);b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{fn(k);draw();play()};$(id).append(b)}};
+function play(){const p=I.profiles[s.profile],k=pose==='intro'?'enter':pose;snd.forEach(a=>a.pause());snd=[who!=='partner'||!duo()?p.sfx[k]:0,duo()&&who!=='lead'?p.partner.sfx[k]:0].filter(Boolean).map(u=>{const a=new Audio(u);a.volume=.7;a.play().catch(()=>{});return a})}
+const duo=()=>{const p=I.profiles[s.profile];return !!p.partner&&p.mascot===s.mascot};
+function draw(){row('arts',[['none','Không'],...Object.keys(VideoArt.scenes).map(x=>[x,x])],artn,k=>artn=k);VideoArt.theme(I.styles[s.style].art);$('art').style.display=artn==='none'?'none':'';pic=artn==='none'?null:VideoArt.mount($('art'),{name:artn,autoSeek:false});const two=duo()&&I.profiles[s.profile].partner;document.getElementById('stage').classList.toggle('duo',!!two);$('who').hidden=$('whoh').hidden=!two;if(two)row('who',[['both','Cả hai'],['lead',I.profiles[s.profile].name],['partner',two.name]],who,k=>who=k);const p=I.profiles[s.profile],own=p.mascot===s.mascot,a=p.animation||{},say=x=>(x||'').replace('{name}',p.name);
+row('profiles',Object.entries(I.profiles).map(([k,v])=>[k,v.title||v.name,v.image]),s.profile,k=>{s={profile:k,mascot:I.profiles[k].mascot,style:I.styles[I.profiles[k].style]?I.profiles[k].style:s.style};pose='intro'});
+row('poses',[['intro','intro'],...VideoMascot.STANDARD.map(x=>[x,x])],pose,k=>pose=k);
+row('mascots',[...Object.entries(I.mascots).map(([k,v])=>[k,v.name]),['none','Không dùng']],s.mascot,k=>s.mascot=k);row('styles',Object.entries(I.styles).map(([k,v])=>[k,v.name]),s.style,k=>s.style=k);
+$('css').textContent=I.styles[s.style].css+(p.style===s.style&&p.colors?':root{'+Object.entries(p.colors).map(([k,v])=>`--vs-${k}:${v};`).join('')+'}':'');
+$('title').textContent=p.tagline||p.name;$('cap').textContent=say((p.phrases||{}).hello)||p.name;
+const c=$('card');c.textContent='';const add=(k,v)=>{const d=el('dd');d.append(v);c.append(el('dt',k),d)};
+const cs=getComputedStyle(document.documentElement),sw=el('span');for(const k of['bg','ink','accent','accent2','card']){const i=el('span');i.className='sw';i.style.background=cs.getPropertyValue('--vs-'+k);i.title=k;sw.append(i)}
+add('Tên',p.name+(two?' & '+two.name:''));add(two?p.name:'Tính cách',p.about||'');if(two)add(two.name,two.about||'');add('Màu',sw);add('Chuyển động',a.note||'');add('Âm thanh',[(p.sound||{}).note,two&&(two.sound||{}).note].filter(Boolean).join(' · '));add('Câu quen',Object.values(p.phrases||{}).map(say).join(' · '));
+$('m').style.display='';rig=VideoMascot.mount($('m'),{mascot:s.mascot,autoSeek:false,...(own?p.options:{}),motion:a,cues:two&&who==='partner'?[{at:0,do:'idle'}]:pose==='intro'?[{at:0,do:'enter',side:'bottom',pose:'wave'},{at:.6,do:'wave',say:say((p.phrases||{}).hello).replace(' là ',' là\n')}]:[{at:0,do:'idle'},{at:.05,do:pose}]});$('m2').style.display='';rig2=VideoMascot.mount($('m2'),two?{mascot:two.mascot,autoSeek:false,...two.options,motion:two.animation||{},cues:who==='lead'?[{at:0,do:'idle'}]:pose==='intro'?[{at:.5,do:'enter',side:'right',pose:'wave'}]:[{at:0,do:'idle'},{at:.05,do:pose}]}:{mascot:'none'});t0=performance.now();
+const pick=`--profile ${s.profile}`+(own?'':` --mascot ${s.mascot}`)+(p.style===s.style?'':` --style ${s.style}`);$('one').textContent='studio.py apply <project> '+pick;$('mem').textContent='studio.py prefer '+pick}
+draw();(function f(){rig.seek((performance.now()-t0)/1000);rig2.seek((performance.now()-t0)/1000);if(pic)pic.seek((performance.now()-t0)/1000);requestAnimationFrame(f)})();
 </script></body></html>

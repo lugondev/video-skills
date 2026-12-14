@@ -1,0 +1,78 @@
+{
+ "title": "Tegu (solo)",
+ "name": "Tegu",
+ "tagline": "Dân in 3D, thử là ra",
+ "about": "tegu mào lửa, vui vẻ, nhún nhảy; giấy kem và cam; tiếng gõ gỗ",
+ "image": "avatar.png",
+ "mascot": "tegu",
+ "mascot_options": {
+  "wear": [],
+  "colors": {}
+ },
+ "style": "maker-paper",
+ "colors": {
+  "accent": "#d9541e",
+  "accent2": "#3f8f34"
+ },
+ "animation": {
+  "energy": 1.15,
+  "speed": 1,
+  "bounce": 1.3,
+  "ease": "back.out(1.8)",
+  "dur": 0.42,
+  "note": "springy, warm, a little clumsy; overshoots then settles"
+ },
+ "sound": {
+  "timbre": "wood",
+  "pitch": 1,
+  "note": "wooden marimba taps"
+ },
+ "sfx": {},
+ "music": "upbeat light acoustic / ukulele, 100–120 BPM",
+ "voice": "trẻ, thân thiện, xưng mình – bạn, câu ngắn",
+ "phrases": {
+  "hello": "Chào, mình là {name}!",
+  "win": "Ra lò rồi!",
+  "oops": "Ối, rối rồi!",
+  "bye": "In vui nha!"
+ },
+ "intro": [
+  {
+   "at": 0,
+   "do": "enter",
+   "side": "bottom",
+   "pose": "wave"
+  },
+  {
+   "at": 0.6,
+   "do": "wave",
+   "say": "Chào, mình là\n{name}!",
+   "sfx": false
+  }
+ ],
+ "outro": [
+  {
+   "at": 0,
+   "do": "thumbsUp",
+   "say": "In vui nha!"
+  },
+  {
+   "at": 1.5,
+   "do": "exit",
+   "side": "bottom"
+  }
+ ],
+ "tts": {
+  "voice": "Hải Đăng",
+  "ref": "voices/lead.wav",
+  "speed": 1.05,
+  "read": {
+   "Tegu": "Te Gu",
+   "Nozzle": "Nô Dồ",
+   "nozzle": "nô dồ"
+  },
+  "sample": "Chào bạn, mình là Tegu! Mình thích thử, hỏng thì sửa, rồi in lại. Cùng làm thật nhé!",
+  "pitch": 0.91,
+  "fx": "soft"
+ }
+}

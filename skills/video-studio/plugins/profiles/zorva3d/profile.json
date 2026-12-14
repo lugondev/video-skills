@@ -1,0 +1,151 @@
+{
+ "title": "ZORVA 3D",
+ "name": "Tegu",
+ "tagline": "Làm thật.",
+ "about": "người thích thử: tò mò, háo hức, làm trước rồi sửa",
+ "image": "avatar.png",
+ "mascot": "tegu",
+ "mascot_options": {
+  "look": 0.25,
+  "colors": {
+   "crest": "#ff552e",
+   "stripes": "#ff552e"
+  }
+ },
+ "style": "zorva",
+ "colors": {},
+ "animation": {
+  "energy": 1.1,
+  "speed": 1,
+  "bounce": 1.15,
+  "note": "nhún, ấm, vượt đà một chút rồi đứng yên"
+ },
+ "sound": {
+  "timbre": "wood",
+  "pitch": 1,
+  "note": "gõ gỗ (marimba)"
+ },
+ "sfx": {},
+ "music": "light workshop groove, percussion and clicks, 100–115 BPM, no vocals",
+ "voice": "Tegu: trẻ, háo hức, hỏi và thử. Nozzle: trầm, gọn, đưa thông số và kết quả đo. Không nói quá, không dùng từ 'nhất'",
+ "phrases": {
+  "hello": "Chào, mình là {name}!",
+  "win": "Ra thật rồi!",
+  "oops": "Ối, hỏng rồi!",
+  "bye": "Làm thật nhé!"
+ },
+ "intro": [
+  {
+   "at": 0,
+   "do": "enter",
+   "side": "left",
+   "pose": "wave"
+  },
+  {
+   "at": 0.6,
+   "do": "wave",
+   "say": "Chào, mình là\n{name}!",
+   "sfx": false
+  },
+  {
+   "at": 2,
+   "do": "idle"
+  }
+ ],
+ "outro": [
+  {
+   "at": 0,
+   "do": "thumbsUp"
+  },
+  {
+   "at": 2.6,
+   "do": "wave",
+   "sfx": false
+  }
+ ],
+ "partner": {
+  "name": "Nozzle",
+  "about": "người kiểm chứng: điềm tĩnh, chính xác, tin vào số đo",
+  "mascot": "nozzle",
+  "mascot_options": {
+   "look": -0.55,
+   "colors": {
+    "accent": "#ff552e",
+    "eyes": "#c7f36b",
+    "body": "#fffdf8"
+   }
+  },
+  "animation": {
+   "energy": 0.75,
+   "speed": 1.2,
+   "bounce": 0.35,
+   "note": "gọn, dứt khoát, gần như không nhún"
+  },
+  "sound": {
+   "timbre": "robot",
+   "pitch": 1,
+   "note": "bíp điện tử ngắn"
+  },
+  "sfx": {},
+  "phrases": {
+   "hello": "{name} đây.",
+   "win": "Đạt.",
+   "oops": "Chưa đạt.",
+   "bye": "Đo rồi hãy tin."
+  },
+  "intro": [
+   {
+    "at": 2,
+    "do": "enter",
+    "side": "right",
+    "pose": "wave"
+   },
+   {
+    "at": 2.5,
+    "do": "wave",
+    "say": "{name} đây.",
+    "sfx": false
+   },
+   {
+    "at": 3.8,
+    "do": "idle"
+   }
+  ],
+  "outro": [
+   {
+    "at": 0.35,
+    "do": "thumbsUp"
+   },
+   {
+    "at": 2.6,
+    "do": "wave",
+    "sfx": false
+   }
+  ],
+  "tts": {
+   "voice": "Minh Đức",
+   "ref": "voices/partner.wav",
+   "fx": "robot-clear",
+   "speed": 1,
+   "read": {
+    "Tegu": "Te Gu",
+    "Nozzle": "Nô Dồ",
+    "nozzle": "nô dồ"
+   },
+   "sample": "Nozzle đây. Tôi lo phần kiểm tra: đo trước, in sau. Số liệu đạt thì mới gọi là xong."
+  }
+ },
+ "tts": {
+  "voice": "Hải Đăng",
+  "ref": "voices/lead.wav",
+  "speed": 1.05,
+  "read": {
+   "Tegu": "Te Gu",
+   "Nozzle": "Nô Dồ",
+   "nozzle": "nô dồ"
+  },
+  "sample": "Chào bạn, mình là Tegu! Mình thích thử, hỏng thì sửa, rồi in lại. Cùng làm thật nhé!",
+  "pitch": 0.91,
+  "fx": "soft"
+ }
+}

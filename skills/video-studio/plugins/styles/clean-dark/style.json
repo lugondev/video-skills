@@ -8,5 +8,11 @@
  "guide": "Near-black blue, white type, one cyan accent. Calm moves that settle without bounce. Low synth bed, soft whooshes.",
  "fonts": [
   "inter"
- ]
+ ],
+ "art": {
+  "O": "#ff8a3d",
+  "L": "#5fd8f5",
+  "P2": "#dfe7ee",
+  "P3": "#c6d1db"
+ }
 }

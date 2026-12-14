@@ -8,5 +8,11 @@
  "guide": "Flat saturated yellow, oversized type, fast snappy pops, one idea per beat. Punchy drums, loud pops.",
  "fonts": [
   "montserrat"
- ]
+ ],
+ "art": {
+  "O": "#d12f1f",
+  "L": "#5b8dff",
+  "P2": "#fff3c4",
+  "P3": "#f0dc95"
+ }
 }

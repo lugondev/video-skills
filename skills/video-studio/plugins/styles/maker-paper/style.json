@@ -8,5 +8,11 @@
  "guide": "Cream drafting paper. Black heavy titles, orange for the one key word. Things pop in with a small overshoot, like parts snapping together. Upbeat light music, pops and clicks.",
  "fonts": [
   "montserrat"
- ]
+ ],
+ "art": {
+  "O": "#f07a2e",
+  "L": "#8fd05a",
+  "P2": "#ebe5cf",
+  "P3": "#d9d2b8"
+ }
 }

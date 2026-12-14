@@ -38,16 +38,20 @@ skills/video-studio/
   references/engines.md      so sánh engine, cheat sheet lệnh
   references/pipelines.md    11 pipeline dựng sẵn (link YouTube → Shorts, talking head → reel, launch film, nhạc + SFX…)
   references/production.md   quy trình kết hợp engine: hợp đồng dự án, các bước & cổng duyệt, chuẩn bàn giao, tiêu chí chất lượng
-  references/plugins.md      plugin mascot & style: chọn, đổi, ghi nhớ, tự tạo
+  references/plugins.md      profile nhân vật (tên, hình, màu, chuyển động, âm thanh), mascot, style: chọn, đổi, ghi nhớ, tự tạo
+  references/tts.md          giọng đọc tiếng Việt: cài, chọn giọng, lồng tiếng theo kịch bản
   references/download.md     công thức yt-dlp
   references/audio-sources.md  nguồn nhạc/SFX miễn phí bản quyền, quy tắc giấy phép
   references/catalog.md      danh sách mọi SKILL.md trong vendor/ (tự sinh)
   scripts/doctor.sh          kiểm tra toolchain
   scripts/project.py         dự án: init / status / shots (cắt chuẩn khung) / rough / cues (SFX theo EDL)
   scripts/finish.py          cổng cuối: định dạng, loudness (tự sửa), check nội dung, contact sheet, credits, báo cáo
-  scripts/studio.py          chọn mascot & style cho từng video, nhớ theo người yêu cầu, trang xem thử, tạo plugin mới
+  scripts/studio.py          chọn profile / mascot / style cho từng video, nhớ theo người yêu cầu, trang xem thử, tạo plugin mới
   scripts/mouth.py           file giọng nói → khẩu hình mascot (mọi ngôn ngữ, có tiếng Việt)
-  plugins/                   mascot (tegu, nozzle) và style (maker-paper, clean-dark, pop-color) có sẵn
+  scripts/tts.py             cài & chạy giọng đọc tiếng Việt VieNeu-TTS v3 Turbo ngay trên máy (tự đo, 25 giọng, clone giọng)
+  scripts/sfx_kit.py         tổng hợp bộ âm thanh riêng cho từng profile (không vướng bản quyền)
+  plugins/art/iso.js         28 minh hoạ động theo nét vẽ zorva3d.com
+  plugins/                   profile (zorva3d: Tegu + Nozzle theo branding zorva3d.com; tegu-maker, nozzle-lab), mascot (tegu, nozzle) và style (zorva, zorva-dark, maker-paper, clean-dark, pop-color) có sẵn
   scripts/fetch.sh           wrapper yt-dlp
   scripts/find-audio.py      tìm & tải nhạc nền / SFX (CC0, CC BY, Mixkit, Pixabay) + CREDITS.md
   scripts/sfx-track.py       ghép nhiều SFX đúng giây thành 1 track cho audio.py --effects

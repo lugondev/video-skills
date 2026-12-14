@@ -17,7 +17,7 @@ python3 $S/project.py status P                                                # 
 | File | Owner | Read by |
 |---|---|---|
 | `project.json`: width, height, fps, platform, LUFS, source dir | `init` (change only with the user) | every stage, `finish.py` |
-| `project.json` → `mascot`, `style`; `film/assets/plugins/` | `studio.py apply` (see `plugins.md`) | the film: character, colours, fonts, entrance ease |
+| `project.json` → `profile`, `mascot`, `style`; `build/mascot.json` (cues) → `film/assets/plugins/` | `studio.py apply` (see `plugins.md`) | the film: character, colours, fonts, entrance ease, reaction sounds |
 | `brief.md`: goal, hook, message, tone, brand, music mood, approvals | you + the user | storyline, look, music choice |
 | `build/edl.json`: ordered shots `{id, src, in, dur, crop_x/y, zoom, note, sfx}` | the edit stage | `project.py shots/rough/cues`, the HyperFrames/Remotion film |
 | `build/tx/`: transcript + word timings | transcription | EDL picks, captions, overlay timing |

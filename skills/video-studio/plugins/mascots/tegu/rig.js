@@ -1,8 +1,14 @@
 /* Tegu Maker, drawn from the user's character sheet. Every frame is a pure function of time: seek(t).
    Options: wear: ['glasses'|'goggles'|'belt'], shadow: false, viewBox. Cue extras: say: 'text\nline 2', side: 'left|right|bottom' (enter/exit), set: {pose overrides}. */
 (function (root) {
-  const C = { line:'#1c2a12', g:'#72bf44', gd:'#4b9a38', spot:'#428a3b', hi:'#98d766', cream:'#fce6b2', creamD:'#dfc08f',
+  const C0 = { line:'#1c2a12', g:'#72bf44', gd:'#4b9a38', spot:'#428a3b', hi:'#98d766', cream:'#fce6b2', creamD:'#dfc08f',
     or:'#f58b33', crest:'#ea5b26', crestL:'#8f2d14', crest2:'#f99a35', crest3:'#fdb94a', mouth:'#55262b', tongue:'#f08078', blush:'#f9b277', shadow:'#8fa3b4' };
+  let C = C0; // palette of the instance being drawn
+  const tint = (h, k) => '#' + [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('');
+  const blend = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  /* options.colors: skin, belly, crest, stripes, spots, line ("#rrggbb"); shades follow */
+  const palette = o => ({ ...C0, ...(o.line && { line: o.line }), ...(o.skin && { g: o.skin, gd: tint(o.skin, -.3), hi: tint(o.skin, .3), spot: tint(o.skin, -.4) }), ...(o.belly && { cream: o.belly, creamD: tint(o.belly, -.14) }),
+    ...(o.crest && { crest: o.crest, crestL: tint(o.crest, -.45), crest2: blend(o.crest, '#ffc53d', .5), crest3: blend(o.crest, '#ffc53d', .8) }), ...(o.stripes && { or: o.stripes }), ...(o.spots && { spot: o.spots }) });
   const LW = 8, D = Math.PI / 180, n = v => +v.toFixed(2);
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -51,7 +57,7 @@
     const HS = 1.14; const tr = v => { const [x1, y1, r1, x2, y2, r2] = v.map((z, i) => z * HS + (i % 3 === 2 && z < 20 ? 2.5 : 0)); const f = (x, y) => [W[0] + x * c - y * flip * s, W[1] + x * s + y * flip * c]; return [...f(x1, y1), r1, ...f(x2, y2), r2]; };
     const h = HANDS[kind], main = h.main.map(tr), limb = [[...S, 62, ...E1, 56], [...E1, 56, ...W, 40]];
     const st = [lerp(S[0], E1[0], .16), lerp(S[1], E1[1], .16)], sh = [lerp(S[0], E1[0], .3), lerp(S[1], E1[1], .3)];
-    let g = flesh([...limb, ...main], [[st[0], st[1], 60, ...E1, 56], limb[1], ...main]) + P(caps([[...S, 59, ...sh, 50]], 0), C.g);
+    let g = flesh([...limb, ...main], [[st[0], st[1], 60, ...E1, 56], limb[1], ...main]) + P(caps([[...S, 61, ...sh, 52]], 0), C.g);
     const at = (u, v, A, B, q) => { const x = lerp(A[0], B[0], u), y = lerp(A[1], B[1], u), w = q * D; return [x - v * Math.sin(w), y + v * Math.cos(w)]; };
     for (const [u, v, rx, ry] of [[.35, -24, 20, 13], [.62, -30, 15, 10], [.5, -4, 9, 7]]) { const p = at(u, v * -flip, S, E1, a1); g += E(p[0], p[1], rx, ry, C.spot, a1); }
     const p = at(.25, 34 * flip, E1, W, a2); g += E(p[0], p[1], 20, 8, C.or, a2, 'opacity=".9"');
@@ -139,11 +145,11 @@
   const belt = () => P('M385 792C500 850 700 850 806 752L804 806C720 890 500 900 380 846Z', '#8a5a36', 7, C.line, 'stroke-linejoin="round"') + P('M636 800L718 784L726 838L642 856Z', '#c3cad1', 7, C.line, 'stroke-linejoin="round"') + P('M654 815L703 805L708 826L659 838Z', '#8a5a36', 5);
   const LEG_BACK = 'M795 822C832 860 842 912 826 952C814 982 792 1002 776 1013C818 1003 864 1016 884 1045C880 1057 864 1057 850 1052C850 1066 838 1068 822 1064C812 1078 788 1076 762 1065C720 1058 668 1046 656 1030C654 1004 674 985 652 955L700 840Z';
   const LEG_F = 'M338 862C330 925 338 962 357 1012C352 1036 330 1056 315 1074C332 1085 362 1084 385 1076C392 1096 408 1106 418 1106C430 1104 445 1092 449 1074C474 1084 502 1085 519 1075C510 1055 490 1040 478 1022C502 990 527 942 526 884';
-  const BODY = 'M398 470L400 520C350 565 345 650 340 760C328 840 332 930 345 988C420 1000 560 996 650 966C745 925 802 860 804 770C800 690 755 590 728 495Z';
+  const BODY = 'M404 415L402 500C396 530 346 580 340 760C328 840 332 930 345 988C420 1000 560 996 650 966C745 925 802 860 804 770C800 690 755 590 728 495L712 440Z';
   const legBack = () => P(LEG_BACK, C.g, LW, C.line, 'stroke-linejoin="round"') + P('M655 960C676 985 664 1005 658 1028C680 1044 720 1054 745 1058C700 1030 706 980 745 930L700 900Z', C.gd) + E(803,905,14,18,C.spot,15) + E(800,943,11,10,C.spot) + E(772,928,5,7,C.spot) + P('M776 1013C764 1018 752 1020 742 1020M790 1034C815 1036 838 1042 850 1052M768 1040C790 1046 810 1054 822 1064', 'none', 6, C.line, 'stroke-linecap="round"');
   const legFront = () => P(LEG_F + 'C520 815 480 800 430 800C372 800 345 820 338 862Z', C.g) + P('M341 880C338 930 345 965 362 1012C356 1036 340 1052 326 1072C345 1080 366 1078 384 1070C396 1040 386 1010 376 980C364 940 362 900 366 860Z', C.gd) + P(LEG_F, 'none', LW, C.line, 'stroke-linejoin="round" stroke-linecap="round"') + E(440,940,32,12,C.spot,-4) + E(402,957,13,6,C.spot,12) + E(438,972,18,6,C.spot,-6) + P('M390 1026Q418 1030 446 1026M385 1076C390 1062 400 1052 418 1050C436 1052 446 1062 449 1074', 'none', 5.5, C.line, 'stroke-linecap="round"');
-  const torso = u => P(BODY, C.g) + `<g clip-path="url(#${u}t)">` + P('M345 620C420 700 400 880 360 1000L330 1000Z', C.gd, 0, '', 'opacity=".55"') + P('M506 480C524 560 528 620 502 700C474 790 474 880 512 1010L680 1000L840 860L760 480Z', C.cream) + P('M505 890C600 940 730 900 812 790L830 900L660 1010L510 1010Z', C.creamD) + P('M470 480H760L738 536C680 572 580 566 512 528Z', C.creamD)
-    + P('M540 620Q645 648 748 610M515 728Q650 762 784 716M508 836Q650 868 796 822', 'none', 3.5, '#c9a36c', 'stroke-linecap="round"') + P('M412 650L440 668L458 700L425 704L405 690Z', C.or) + '</g>' + P('M398 482L401 520C352 565 346 650 341 760L338 830M728 495C755 590 800 690 804 770C802 860 745 925 650 966C600 982 540 990 500 991', 'none', LW, C.line, 'stroke-linecap="round"');
+  const torso = u => P(BODY, C.g) + `<g clip-path="url(#${u}t)">` + P('M345 620C420 700 400 880 360 1000L330 1000Z', C.gd, 0, '', 'opacity=".55"') + P('M500 430C522 540 528 620 502 700C474 790 474 880 512 1010L680 1000L840 860L750 430Z', C.cream) + P('M505 890C600 940 730 900 812 790L830 900L660 1010L510 1010Z', C.creamD) + P('M470 430H760L738 536C680 572 580 566 512 528Z', C.creamD)
+    + P('M540 620Q645 648 748 610M515 728Q650 762 784 716M508 836Q650 868 796 822', 'none', 3.5, '#c9a36c', 'stroke-linecap="round"') + P('M412 650L440 668L458 700L425 704L405 690Z', C.or) + '</g>' + P('M404 415L402 500C396 530 346 580 341 760L338 864M712 440L728 495C755 590 800 690 804 770C802 860 745 925 650 966C600 982 540 990 500 991', 'none', LW, C.line, 'stroke-linecap="round"');
 
   /* props and effects. s = pop scale 0..1, l = seconds since the cue started */
   const pop = (x, y, s, g) => s < .01 ? '' : `<g transform="translate(${n(x)} ${n(y)}) scale(${n(s)})">${g}</g>`;
@@ -154,8 +160,8 @@
     bulb: (s, l) => { const k = .75 + .25 * Math.sin(l * 7); let r = ''; for (let i = 0; i < 9; i++) { const a = (-200 + i * 27.5) * D; r += `M${n(92 * Math.cos(a))} ${n(92 * Math.sin(a))}L${n((108 + 18 * k) * Math.cos(a))} ${n((108 + 18 * k) * Math.sin(a))}`; }
       return pop(985, 80 - 6 * Math.sin(l * 3), s, E(0, 0, 130, 130, '#ffe27a', 0, `opacity="${n(.28 * k)}"`) + P(r, 'none', 8, '#f2a71b', 'stroke-linecap="round"') + P('M-30 62C-32 40 -66 22 -66 -14A66 66 0 0 1 66 -14C66 22 32 40 30 62Z', '#ffd84f', 7, C.line, 'stroke-linejoin="round"') + P('M-40 -22Q-36 -52 -8 -60', 'none', 9, '#fff6cf', 'stroke-linecap="round"') + P('M-14 58L-18 10L-6 22L4 8L14 22L20 10L14 58', 'none', 5, '#c97a10', 'stroke-linejoin="round"') + P('M-30 62H30V92Q0 110 -30 92Z', '#8b97a3', 7, C.line, 'stroke-linejoin="round"') + P('M-30 77H30', 'none', 5)); },
     sweat: (s, l) => [[905,170,0],[930,275,.55]].map(([x, y, p]) => { const k = ((l * .8 + p) % 1); return pop(x, y + k * 34, s * (k < .8 ? 1 : (1 - k) * 5), P('M0 -34C14 -10 20 2 20 14A20 20 0 0 1 -20 14C-20 2 -14 -10 0 -34Z', '#bfe3fa', 5, '#2f78ad') + E(-6, 14, 5, 9, '#fff')); }).join(''),
-    question: (s, l) => pop(975, 110, s, `<text text-anchor="middle" y="60" style="font-family:var(--vs-font-head,Arial,sans-serif)" font-weight="900" font-size="190" fill="${C.or}" stroke="${C.line}" stroke-width="14" paint-order="stroke" stroke-linejoin="round" transform="rotate(${n(12 + 6 * Math.sin(l * 4))})">?</text>`),
-    bang: (s, l) => pop(965, 100, s * (1 + .05 * Math.sin(l * 14)), `<text text-anchor="middle" y="60" style="font-family:var(--vs-font-head,Arial,sans-serif)" font-weight="900" font-size="200" fill="${C.crest}" stroke="${C.line}" stroke-width="14" paint-order="stroke" stroke-linejoin="round" transform="rotate(12)">!</text>`),
+    question: (s, l) => pop(975, 110, s, `<text text-anchor="middle" y="60" style="font-family:var(--vs-font-head,Arial,sans-serif)" font-weight="900" font-size="190" fill="${tint(C.or, -.16)}" stroke="${C.line}" stroke-width="14" paint-order="stroke" stroke-linejoin="round" transform="rotate(${n(12 + 6 * Math.sin(l * 4))})">?</text>`),
+    bang: (s, l) => pop(965, 100, s * (1 + .05 * Math.sin(l * 14)), `<text text-anchor="middle" y="60" style="font-family:var(--vs-font-head,Arial,sans-serif)" font-weight="900" font-size="200" fill="${tint(C.crest, -.16)}" stroke="${C.line}" stroke-width="14" paint-order="stroke" stroke-linejoin="round" transform="rotate(12)">!</text>`),
     confetti: (s, l) => { let g = ''; const col = [C.or, '#fdd663', '#4aa8e0', C.crest, '#8bd450', '#b06fd8']; for (let i = 0; i < 44; i++) { const p = rnd(i) * .5, k = l - p; if (k < 0) continue; const vx = (rnd(i + 50) - .5) * 1300, vy = -900 - rnd(i + 90) * 700, y = 520 + vy * k + 900 * k * k, x = 600 + vx * (1 - Math.exp(-1.6 * k)) / 1.2; if (y > 1120) continue; g += `<rect x="-11" y="-7" width="22" height="14" rx="3" fill="${col[i % 6]}" opacity="${n(s)}" transform="translate(${n(x)} ${n(y)}) rotate(${n(rnd(i + 7) * 360 + k * 320)}) scale(1 ${n(Math.cos(k * 9 + i))})"/>`; } return g; },
     spaghetti: (s, l) => { let g = ''; for (let i = 0; i < 26; i++) { const c = i % 3 ? '#e2592a' : '#4d7146'; g += `<ellipse cx="${n((rnd(i) - .5) * 70)}" cy="${n(-72 + (rnd(i + 20) - .5) * 50)}" rx="${n(48 + rnd(i + 40) * 70)}" ry="${n(26 + rnd(i + 60) * 48)}" fill="none" stroke="${c}" stroke-width="6" transform="rotate(${n(rnd(i + 80) * 180 + Math.sin(l * 2 + i) * 2)} 0 -72)"/>`; } return pop(1080, 1085, s, P('M80 -8q40 -30 70 -6t60 -8', 'none', 6, '#e2592a', 'stroke-linecap="round"') + g); },
   };
@@ -181,7 +187,7 @@
     thumbsUp: mk({ f1:22, f2:-38, fh:-6, fk:'thumb', eyes:'wink', open:.55, hr:3, loop: l => ({ f2: -7 * Math.abs(S(l * 5)) * Math.exp(-l) }) }),
     success: mk({ n1:140, n2:186, nh:184, nk:'palm', prop:'benchy', f1:22, f2:-38, fh:-6, fk:'thumb', hr:-2, gx:-.5, fx:['sparkle'], wag:6, spd:5, loop: l => ({ n2: 2.5 * S(l * 3), hr: 1.5 * S(l * 3) }) }),
     celebrate: mk({ n1:205, n2:-112, nh:-110, nk:'fist', f1:-18, f2:-66, fh:-70, fk:'fist', eyes:'happy', open:1.1, fx:['confetti'], wag:12, spd:11, loop: l => { const j = Math.abs(S(l * 6)); return { jump: -95 * j, n2: 14 * S(l * 12), f2: -14 * S(l * 12), hr: 4 * S(l * 6) }; } }),
-    laugh: mk({ eyes:'happy', open:1.15, n1:100, n2:20, nh:10, nk:'relax', hr:-5, hy:4, wag:9, spd:8, loop: l => ({ hy: 7 * S(l * 19), open: .12 * S(l * 19), lean: 1.2 * S(l * 4) }) }),
+    laugh: mk({ eyes:'happy', open:1.15, n1:84, n2:14, nh:6, nk:'relax', hr:-5, hy:4, wag:9, spd:8, loop: l => ({ hy: 7 * S(l * 19), open: .12 * S(l * 19), lean: 1.2 * S(l * 4) }) }),
     surprised: mk({ n1:150, n2:232, nh:238, nk:'open', f1:30, f2:-56, fh:-60, fk:'open', smile:-.1, open:1.05, mw:.42, ex:1.17, ps:.72, hy:-16, fx:['bang'], wag:1, loop: l => ({ hx: 5 * S(l * 45) * Math.exp(-l * 5) }) }),
     think: mk({ n1:50, n2:-74, nh:-62, nk:'fist', front:true, f1:40, f2:130, fh:130, fk:'fist', smile:.1, hr:-5, gx:.6, gy:-.9, lid:.12, wag:2, fx:['question'], loop: l => ({ hr: 2 * S(l * 1.8) }) }),
     idea: mk({ f1:10, f2:-72, fh:-66, fk:'point', open:1, ex:1.08, hy:-8, hr:2, fx:['bulb'], wag:8, spd:8, loop: l => ({ f2: 5 * S(l * 8) }) }),
@@ -191,11 +197,13 @@
     shrug: mk({ n1:138, n2:196, nh:196, nk:'palm', f1:42, f2:-16, fh:-16, fk:'palm', smile:-.15, lid:.16, la:.25, hr:-7, hy:8, gx:.3, gy:-.4, fx:['question'], loop: l => ({ n1: -5 * S(Math.min(l * 6, Math.PI)), f1: 5 * S(Math.min(l * 6, Math.PI)), hr: 2 * S(l * 2) }) }),
     talk: mk({ f1:34, f2:-12, fh:-12, fk:'palm', open:.35, hr:0, loop: l => ({ f2: 13 * S(l * 3.1) + 6 * S(l * 5.3), fh: 12 * S(l * 3.1 - .5), hr: 2.2 * S(l * 2.3), hx: 3 * S(l * 1.7) }) }),
   };
-  const NUM = Object.keys(BASE), SWK = Object.keys(SW), TR = .42, OFF = { bottom: [0, 1500], left: [-1500, 0], right: [1500, 0] };
+  const NUM = Object.keys(BASE), SWK = Object.keys(SW), OFF = { bottom: [0, 1500], left: [-1500, 0], right: [1500, 0] };
 
   let uid = 0;
   function mount(svg, opt = {}) {
-    const u = 'tg' + (uid++), cues = []; let last = 'idle';
+    const mo = { energy: 1, speed: 1, bounce: 1, ...(opt.motion || {}) }, TR = .42 / mo.speed;
+    const back = x => { x = clamp(x); const s = 1.5 * mo.bounce; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+    const pal = palette(opt.colors || {}), u = 'tg' + (uid++), cues = []; let last = 'idle';
     for (const c of [...(opt.cues || [{ at: 0, do: 'idle' }])].sort((a, b) => a.at - b.at)) {
       const move = c.do === 'enter' || c.do === 'exit', pose = move ? (c.pose || (c.do === 'enter' ? 'idle' : last)) : c.do;
       if (!POSES[pose]) throw new Error(`Unknown pose "${pose}". Use: ${Object.keys(POSES).join(', ')}, enter, exit`);
@@ -207,10 +215,10 @@
     const idx = t => { let i = 0; while (i + 1 < cues.length && cues[i + 1].at <= t) i++; return i; };
     function state(t) {
       const i = idx(t), c = cues[i], l = t - c.at, e = i ? smooth(l / TR) : 1, q = { ...val(i, t), jump: 0 };
-      const add = (cue, w) => { if (!cue.p.loop || w <= 0) return; const o = cue.p.loop(Math.max(0, t - cue.at)); for (const k in o) q[k] = (q[k] || 0) + o[k] * w; };
+      const add = (cue, w) => { if (!cue.p.loop || w <= 0) return; const o = cue.p.loop(Math.max(0, t - cue.at)); for (const k in o) q[k] = (q[k] || 0) + o[k] * w * mo.energy; };
       add(c, e); if (i) add(cues[i - 1], 1 - e);
       const sw = i && l < TR * .35 ? cues[i - 1].p : c.p; for (const k of SWK) q[k] = sw[k];
-      q.sq = i ? .055 * Math.sin(clamp(l / .5) * Math.PI * 2) * (1 - clamp(l / .5)) : 0;
+      q.sq = i ? .055 * mo.bounce * Math.sin(clamp(l / .5) * Math.PI * 2) * (1 - clamp(l / .5)) : 0;
       return { q, i, c, l, e };
     }
     function travel(t) {
@@ -226,8 +234,8 @@
     const M = opt.mouth, trk = (a, t) => { if (!a) return 0; const x = t * M.fps, i = Math.floor(x); return lerp(a[i] || 0, a[i + 1] || 0, x - i); };
     svg.setAttribute('viewBox', opt.viewBox || '-160 -230 1600 1370'); svg.style.overflow = 'visible';
     function render(t) {
-      const { q, i, c, l, e } = state(t), tv = travel(t); if (tv.hidden) return '';
-      const br = S(t * 2.6) * q.bob, prev = state(Math.max(0, t - .09)).q;
+      const { q, i, c, l, e } = state(t), tv = travel(t); if (tv.hidden) return ''; C = pal;
+      q.gx = clamp(q.gx + (opt.look || 0), -1, 1); const br = S(t * 2.6) * q.bob, prev = state(Math.max(0, t - .09)).q;
       if (M) { const mt = t - (M.at || 0), o = trk(M.open, mt), w = trk(M.wide, mt), on = trk(M.on, mt); q.open = lerp(q.open, o, on); q.mw = lerp(q.mw, .42 + .5 * w, on * .9); q.hy -= o * 5 * on; q.hr += 1.2 * S(t * 6) * o * on; }
       q.lid = Math.max(q.lid, blink(t)); if (i && cues[i - 1].p.eyes !== c.p.eyes) q.lid = Math.max(q.lid, S(clamp(l / (TR * .7)) * Math.PI));
       const jump = q.jump || 0, sy = 1 + q.sq + (jump < -2 ? .03 : 0), sx = 1 - q.sq * .8, hr = q.hr + br * .5;
@@ -240,7 +248,7 @@
       const say = (k, s, ll) => cues[k] && cues[k].say ? bubble(cues[k].say, s, ll) : '';
       return `<defs><clipPath id="${u}h"><path d="${HEAD}"/></clipPath><clipPath id="${u}t"><path d="${BODY}"/></clipPath><clipPath id="${u}a"><ellipse cx="517" cy="268" rx="${n(59 * q.ex)}" ry="${n(61 * q.ex)}"/></clipPath><clipPath id="${u}b"><ellipse cx="780" cy="262" rx="${n(34 * q.ex)}" ry="${n(51 * q.ex)}"/></clipPath></defs>`
         + `<g transform="translate(${n(tv.x)} ${n(tv.y)})">` + (opt.shadow === false ? '' : E(565, 1064, 400 * (1 + jump / 420), 48 * (1 + jump / 420), C.shadow, 0, `opacity="${n(.42 * (1 + jump / 300))}"`))
-        + `<g transform="translate(${n(580 * (1 - sx))} ${n(1075 * (1 - sy) + jump)}) scale(${n(sx)} ${n(sy)})">` + tail(q.wag, q.tb, t * q.spd) + legBack()
+        + `<g transform="translate(${n(580 * (1 - sx))} ${n(1075 * (1 - sy) + jump)}) scale(${n(sx)} ${n(sy)})">` + tail(q.wag * mo.energy, q.tb, t * q.spd) + legBack()
         + `<g transform="${lean} ${bs}">` + B.svg + torso(u) + ((opt.wear || []).includes('belt') ? belt() : '') + '</g>' + legFront() + `<g transform="${lean} ${bs}">` + (q.front ? H + prop + A.svg : prop + A.svg + H) + '</g></g>' + fx + say(i, back((l - .1) / .35), l) + (i ? say(i - 1, 1 - clamp(l / .15), 1) : '') + '</g>';
     }
     const api = { seek(t) { svg.innerHTML = render(Math.max(0, t)); return api; }, get duration() { return cues[cues.length - 1].at + 2; } };

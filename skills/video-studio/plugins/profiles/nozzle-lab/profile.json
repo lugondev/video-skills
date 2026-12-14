@@ -1,0 +1,76 @@
+{
+ "title": "Nozzle (solo)",
+ "name": "Nozzle",
+ "tagline": "Đo trước, in sau",
+ "about": "robot đầu in điềm tĩnh, chính xác; nền tối xanh lơ; tiếng bíp điện tử",
+ "image": "avatar.png",
+ "mascot": "nozzle",
+ "mascot_options": {
+  "colors": {
+   "accent": "#ff8a3d",
+   "eyes": "#5fe3ff"
+  }
+ },
+ "style": "clean-dark",
+ "colors": {},
+ "animation": {
+  "energy": 0.75,
+  "speed": 1.25,
+  "bounce": 0.35,
+  "ease": "power3.out",
+  "dur": 0.35,
+  "note": "exact, quick, almost no overshoot, like a machine homing"
+ },
+ "sound": {
+  "timbre": "robot",
+  "pitch": 1,
+  "note": "short electronic beeps"
+ },
+ "sfx": {},
+ "music": "calm minimal synth, 90–105 BPM",
+ "voice": "điềm tĩnh, rõ ràng, nói số liệu",
+ "phrases": {
+  "hello": "{name} đây.",
+  "win": "Đạt chuẩn!",
+  "oops": "Lỗi lớp in.",
+  "bye": "Hẹn bản in sau."
+ },
+ "intro": [
+  {
+   "at": 0,
+   "do": "enter",
+   "side": "right",
+   "pose": "wave"
+  },
+  {
+   "at": 0.6,
+   "do": "wave",
+   "say": "{name} đây.",
+   "sfx": false
+  }
+ ],
+ "outro": [
+  {
+   "at": 0,
+   "do": "thumbsUp",
+   "say": "Hẹn bản in sau."
+  },
+  {
+   "at": 1.5,
+   "do": "exit",
+   "side": "right"
+  }
+ ],
+ "tts": {
+  "voice": "Minh Đức",
+  "ref": "voices/lead.wav",
+  "fx": "robot-clear",
+  "speed": 1,
+  "read": {
+   "Tegu": "Te Gu",
+   "Nozzle": "Nô Dồ",
+   "nozzle": "nô dồ"
+  },
+  "sample": "Nozzle đây. Tôi lo phần kiểm tra: đo trước, in sau. Số liệu đạt thì mới gọi là xong."
+ }
+}

@@ -1,0 +1,28 @@
+/* ZORVA tokens, from zorva3d.com (app/globals.css, brand brief 2026). Surface: Graphite.
+   accent = coloured text on this surface (AA), accent2 = orange fill/path, lime = arrival: success, finished, the real object. */
+:root {
+  --vs-bg: #101115;
+  --vs-ink: #fffdf8;
+  --vs-accent: #c7f36b;
+  --vs-accent2: #ff552e;
+  --vs-lime: #c7f36b;
+  --vs-muted: #bbb8b0;
+  --vs-card: #1b1c22;
+  --vs-radius: 22px;
+  --vs-cap-ink: #101115;
+  --vs-cap-bg: #fffdf8;
+  --vs-font-head: "Archivo", "Arial Black", sans-serif;
+  --vs-font-body: "Be Vietnam Pro", sans-serif;
+  --vs-font-data: "IBM Plex Mono", monospace;
+}
+.vs-bg { background: linear-gradient(90deg, color-mix(in srgb, var(--vs-ink) 7%, transparent) 2px, transparent 2px) 0 0 / 84px 84px, linear-gradient(color-mix(in srgb, var(--vs-ink) 7%, transparent) 2px, transparent 2px) 0 0 / 84px 84px, var(--vs-bg); }
+.vs-title { font-family: var(--vs-font-head); font-weight: 900; letter-spacing: -.025em; line-height: 1.12; color: var(--vs-ink); text-wrap: balance; }
+.vs-title em { font-style: normal; color: var(--vs-accent); }
+.vs-text { font-family: var(--vs-font-body); font-weight: 500; line-height: 1.5; color: var(--vs-ink); }
+.vs-data { font-family: var(--vs-font-data); font-weight: 500; letter-spacing: .02em; line-height: 1.45; color: var(--vs-muted); }
+.vs-card { background: var(--vs-card); border-radius: var(--vs-radius); color: var(--vs-ink); }
+.vs-caption { font-family: var(--vs-font-body); font-weight: 700; line-height: 1.3; color: var(--vs-cap-ink); background: var(--vs-cap-bg); padding: .4em .75em; border-radius: var(--vs-radius); width: fit-content; max-width: 86%; text-wrap: balance; }
+/* The signature: symbol + wordmark. Give the box width and height (about 4.4 : 1). */
+.vs-logo { display: flex; align-items: center; gap: .18em; container-type: size; color: var(--vs-ink); }
+.vs-logo::before { content: ""; height: 100cqh; aspect-ratio: 92 / 72; background: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MiA3MiI+PGNpcmNsZSBjeD0iMzQiIGN5PSIzNSIgcj0iMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmRmOCIgc3Ryb2tlLXdpZHRoPSI3Ii8+PHBhdGggZD0iTTEzIDIySDU0TDI4IDUxSDgwIiBmaWxsPSJub25lIiBzdHJva2U9IiNmZjU1MmUiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48cmVjdCB4PSI2OCIgeT0iNDAiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgZmlsbD0iI2M3ZjM2YiIvPjwvc3ZnPg==") center / contain no-repeat; }
+.vs-logo::after { content: "ZORVA"; font: 900 72cqh/1 var(--vs-font-head); letter-spacing: -.05em; }
