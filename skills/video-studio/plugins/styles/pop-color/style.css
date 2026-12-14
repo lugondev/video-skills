@@ -1,0 +1,19 @@
+:root {
+  --vs-bg: #ffcf33;
+  --vs-ink: #20140a;
+  --vs-accent: #d12f1f;
+  --vs-accent2: #2156d9;
+  --vs-muted: #6a4d12;
+  --vs-card: #ffffff;
+  --vs-radius: 30px;
+  --vs-cap-ink: #ffffff;
+  --vs-cap-bg: #d12f1f;
+  --vs-font-head: Montserrat, sans-serif;
+  --vs-font-body: Montserrat, sans-serif;
+}
+.vs-bg { background: radial-gradient(circle at 50% 62%, #ffe27a 0 34%, transparent 34.3%), var(--vs-bg); }
+.vs-title { font-family: var(--vs-font-head); font-weight: 900; line-height: 1.12; color: var(--vs-ink); text-wrap: balance; }
+.vs-title em { font-style: normal; color: var(--vs-accent); }
+.vs-text { font-family: var(--vs-font-body); font-weight: 500; line-height: 1.4; color: var(--vs-ink); }
+.vs-card { background: var(--vs-card); border-radius: var(--vs-radius); color: var(--vs-ink); }
+.vs-caption { font-family: var(--vs-font-body); font-weight: 800; line-height: 1.25; color: var(--vs-cap-ink); background: var(--vs-cap-bg); padding: .35em .7em; border-radius: var(--vs-radius); width: fit-content; max-width: 86%; text-wrap: balance; }

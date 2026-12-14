@@ -38,12 +38,16 @@ skills/video-studio/
   references/engines.md      so sánh engine, cheat sheet lệnh
   references/pipelines.md    11 pipeline dựng sẵn (link YouTube → Shorts, talking head → reel, launch film, nhạc + SFX…)
   references/production.md   quy trình kết hợp engine: hợp đồng dự án, các bước & cổng duyệt, chuẩn bàn giao, tiêu chí chất lượng
+  references/plugins.md      plugin mascot & style: chọn, đổi, ghi nhớ, tự tạo
   references/download.md     công thức yt-dlp
   references/audio-sources.md  nguồn nhạc/SFX miễn phí bản quyền, quy tắc giấy phép
   references/catalog.md      danh sách mọi SKILL.md trong vendor/ (tự sinh)
   scripts/doctor.sh          kiểm tra toolchain
   scripts/project.py         dự án: init / status / shots (cắt chuẩn khung) / rough / cues (SFX theo EDL)
   scripts/finish.py          cổng cuối: định dạng, loudness (tự sửa), check nội dung, contact sheet, credits, báo cáo
+  scripts/studio.py          chọn mascot & style cho từng video, nhớ theo người yêu cầu, trang xem thử, tạo plugin mới
+  scripts/mouth.py           file giọng nói → khẩu hình mascot (mọi ngôn ngữ, có tiếng Việt)
+  plugins/                   mascot (tegu, nozzle) và style (maker-paper, clean-dark, pop-color) có sẵn
   scripts/fetch.sh           wrapper yt-dlp
   scripts/find-audio.py      tìm & tải nhạc nền / SFX (CC0, CC BY, Mixkit, Pixabay) + CREDITS.md
   scripts/sfx-track.py       ghép nhiều SFX đúng giây thành 1 track cho audio.py --effects

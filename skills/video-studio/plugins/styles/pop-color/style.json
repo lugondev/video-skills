@@ -1,0 +1,12 @@
+{
+ "name": "Pop Color",
+ "about": "mảng màu vàng tươi, chữ to, năng lượng cao; hợp TikTok/Reels ngắn, mẹo nhanh",
+ "motion": {
+  "ease": "back.out(2.4)",
+  "dur": 0.32
+ },
+ "guide": "Flat saturated yellow, oversized type, fast snappy pops, one idea per beat. Punchy drums, loud pops.",
+ "fonts": [
+  "montserrat"
+ ]
+}

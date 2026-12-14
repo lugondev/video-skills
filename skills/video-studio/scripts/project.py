@@ -2,6 +2,7 @@
 """One project, one contract: project.json (format) + build/edl.json (shots) shared by every engine.
 
     project.py init NAME [--aspect 9:16] [--fps 30] [--platform reels] [--src media/sources/NAME] [--root media/content]
+                        [--mascot ID|none] [--style ID] [--user NAME]   plugins, see studio.py
     project.py status   [DIR]                       what exists, what is next
     project.py shots    [DIR] [--only s01,s03] [--jobs 3]   EDL -> film/assets/shots/<id>.mp4 at the project format (ffmpeg-skill)
     project.py rough    [DIR]                       shots joined in EDL order -> build/rough.mp4 (preview / ffmpeg-only route)
@@ -126,13 +127,20 @@ def cmd_init(a):
     ep = os.path.join(d, "build", "edl.json")
     if not os.path.exists(ep):
         json.dump({"shots": []}, open(ep, "w"), indent=1)
-    print(json.dumps({"project": d, **pj}, ensure_ascii=False))
+    cmd = [sys.executable, os.path.join(HERE, "studio.py"), "apply", d, "--user", a.user]
+    for k in ("mascot", "style"):
+        if getattr(a, k):
+            cmd += ["--" + k, getattr(a, k)]
+    print(json.dumps({"project": d, **pj}, ensure_ascii=False), flush=True)
+    if subprocess.run(cmd).returncode:
+        sys.exit("project made, plugins not applied: fix the choice, then run studio.py apply " + d)
 
 
 def cmd_status(a):
     d = a.dir
     pj = load(d)
     print(f"{pj['name']}: {pj['width']}x{pj['height']} {pj['fps']} fps → {pj['platform']} ({pj['lufs']} LUFS)")
+    print(f"  mascot {pj.get('mascot', '-')}, style {pj.get('style', '-')}  (switch: studio.py apply)")
     src = os.path.normpath(os.path.join(d, pj["src"]))
     n_src = len([f for f in os.listdir(src) if not f.startswith(".")]) if os.path.isdir(src) else 0
     e = edl(d) if os.path.exists(os.path.join(d, "build", "edl.json")) else {"shots": [], "total": 0}
@@ -289,6 +297,9 @@ def main():
     i.add_argument("--platform")
     i.add_argument("--src")
     i.add_argument("--root", default="media/content")
+    i.add_argument("--mascot", help="mascot plugin id or none (studio.py list)")
+    i.add_argument("--style", help="style plugin id (studio.py list)")
+    i.add_argument("--user", default="me", help="whose remembered plugin choices")
     for n in ("status", "shots", "rough", "cues"):
         p = sp.add_parser(n)
         p.add_argument("dir", nargs="?", default=".")

@@ -1,0 +1,12 @@
+{
+ "name": "Clean Dark",
+ "about": "nền tối công nghệ, chữ trắng, nhấn xanh lơ; hợp review máy, tin công nghệ",
+ "motion": {
+  "ease": "power3.out",
+  "dur": 0.5
+ },
+ "guide": "Near-black blue, white type, one cyan accent. Calm moves that settle without bounce. Low synth bed, soft whooshes.",
+ "fonts": [
+  "inter"
+ ]
+}

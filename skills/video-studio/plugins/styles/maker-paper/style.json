@@ -1,0 +1,12 @@
+{
+ "name": "Maker Paper",
+ "about": "giấy kem có lưới bản vẽ kỹ thuật, chữ đen đậm, nhấn cam; hợp Tegu",
+ "motion": {
+  "ease": "back.out(1.6)",
+  "dur": 0.45
+ },
+ "guide": "Cream drafting paper. Black heavy titles, orange for the one key word. Things pop in with a small overshoot, like parts snapping together. Upbeat light music, pops and clicks.",
+ "fonts": [
+  "montserrat"
+ ]
+}

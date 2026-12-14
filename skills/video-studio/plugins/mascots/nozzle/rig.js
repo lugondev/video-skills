@@ -1,0 +1,87 @@
+/* Nozzle: a floating 3D-printer hotend. Also the starter that `studio.py new mascot` copies.
+   Contract: register({ POSES, mount(svg, opts) -> { duration, seek(t) } }); seek must be a pure function of t. */
+(function () {
+  const L = '#18222c', LW = 9, S = Math.sin, n = v => +v.toFixed(2), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+  const back = x => { x = clamp(x); return 1 + 2.5 * Math.pow(x - 1, 3) + 1.5 * Math.pow(x - 1, 2); };
+  const rnd = i => { const s = S(i * 91.7 + 3.1) * 43758.5; return s - Math.floor(s); };
+  // l/r = hand [x, y, degrees]; numbers blend, the rest switches
+  const BASE = { lx:215, ly:640, la:20, rx:785, ry:640, ra:-20, rot:0, y:0, smile:1, open:0, w:1, gx:0, gy:0 };
+  const mk = o => ({ ...BASE, lk:'fist', rk:'fist', eyes:'open', mark:null, loop:null, ...o });
+  const POSES = {
+    idle: mk({}),
+    wave: mk({ rx:850, ry:330, ra:0, rk:'open', open:.8, loop: l => ({ ra: 24 * S(l * 10), rx: 22 * S(l * 10) }) }),
+    point: mk({ rx:880, ry:470, ra:80, rk:'point', open:.6, gx:.8, loop: l => ({ rx: 16 * S(l * 8) }) }),
+    pointUp: mk({ rx:840, ry:300, ra:0, rk:'point', open:.5, gy:-.6, loop: l => ({ ry: 12 * S(l * 7) }) }),
+    thumbsUp: mk({ rx:810, ry:470, ra:0, rk:'thumb', eyes:'wink', open:.5 }),
+    success: mk({ rx:810, ry:450, ra:0, rk:'thumb', lx:190, ly:450, la:0, lk:'thumb', eyes:'happy', open:.8, mark:'spark' }),
+    celebrate: mk({ lx:150, ly:260, la:-15, rx:850, ry:260, ra:15, eyes:'happy', open:1.1, mark:'confetti', loop: l => ({ y: -80 * Math.abs(S(l * 6)), rot: 6 * S(l * 6) }) }),
+    laugh: mk({ eyes:'happy', open:1.1, lx:330, ly:690, loop: l => ({ y: 9 * S(l * 19), rot: 3 * S(l * 5) }) }),
+    surprised: mk({ eyes:'wide', open:1, w:.4, smile:0, lx:170, ly:430, la:-15, rx:830, ry:430, ra:15, lk:'open', rk:'open', mark:'!', loop: l => ({ rot: 3 * S(l * 45) * Math.exp(-l * 5) }) }),
+    think: mk({ rx:610, ry:700, ra:-20, rk:'point', gx:.5, gy:-.8, smile:.2, rot:-5, mark:'?' }),
+    idea: mk({ rx:840, ry:300, ra:0, rk:'point', open:.9, eyes:'wide', mark:'!' }),
+    fail: mk({ eyes:'sad', smile:-1, lx:240, ly:260, la:40, lk:'open', rot:7, y:25, mark:'drip', loop: l => ({ la: 10 * S(l * 9) }) }),
+    sad: mk({ eyes:'sad', smile:-1, rot:6, y:45, ly:740, ry:740, gy:.7 }),
+    angry: mk({ eyes:'angry', smile:-.8, loop: l => ({ rot: 1.5 * S(l * 34) }) }),
+    shrug: mk({ lx:150, ly:560, la:-70, rx:850, ry:560, ra:70, lk:'open', rk:'open', smile:-.2, rot:-5, mark:'?' }),
+    talk: mk({ rx:830, ry:560, ra:60, rk:'open', open:.35, loop: l => ({ ry: 34 * S(l * 3.1), ra: 12 * S(l * 3.1), rot: 2 * S(l * 2.3) }) }),
+  };
+  const NUM = Object.keys(BASE), TR = .42;
+  const P = (d, f, w = LW, s = L, x = '') => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+  const R = (x, y, w, h, r, f, sw = LW) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="${L}" stroke-width="${sw}"/>`;
+  function hand(x, y, a, kind, m) {
+    const f = (d, w = 40) => P(d, 'none', w + 16) + P(d, 'none', w, '#ff8a3d');
+    const g = { open: f('M-44 -10L-66 -62') + f('M-14 -30L-22 -96') + f('M18 -30L26 -94') + f('M44 4L84 -32'), point: f('M-8 -20L-8 -118'), thumb: f('M-14 -20L-20 -98'), fist: '' }[kind];
+    return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(a)}) scale(${m} 1)">${g}<circle r="56" fill="#ff8a3d" stroke="${L}" stroke-width="${LW}"/><circle r="51" cx="-5" cy="-6" fill="#ffa25f" opacity=".7"/>${P('M-36 46Q0 64 36 46L32 70Q0 84 -32 70Z', '#2f4354')}${kind === 'open' ? '' : P('M4 -22Q34 -24 40 -4M4 2Q32 2 38 20', 'none', 7)}</g>`;
+  }
+  function face(q, eyes, b) {
+    let g = ''; const c = '#5fe3ff', gx = q.gx * 16, gy = q.gy * 16;
+    for (const [x, s] of [[410, -1], [590, 1]]) {
+      const X = x + gx, Y = 430 + gy;
+      if (eyes === 'happy' || (eyes === 'wink' && s > 0)) g += P(`M${X - 36} ${Y + 14}Q${X} ${Y - 46} ${X + 36} ${Y + 14}`, 'none', 18, c);
+      else { const h = (eyes === 'wide' ? 56 : 44) * (1 - b * .92), t = eyes === 'sad' ? s * 22 : eyes === 'angry' ? -s * 22 : 0;
+        g += `<rect x="${X - 30}" y="${n(Y - h)}" width="60" height="${n(2 * h)}" rx="30" fill="${c}"/><circle cx="${X - 9}" cy="${n(Y - h * .4)}" r="${n(9 * (1 - b))}" fill="#fff"/>` + (t ? P(`M${X - 50} ${Y - 30 - t}L${X + 50} ${Y - 30 + t}L${X + 50} ${Y - 84}H${X - 50}Z`, '#14202b', 0) : ''); }
+    }
+    const w = 74 * q.w, y = 520 + gy, s = q.smile * 22, o = 62 * q.open;
+    return g + (o > 3 ? P(`M${500 + gx - w} ${y}Q${500 + gx} ${n(y + s * .6)} ${500 + gx + w} ${y}Q${500 + gx + w * .8} ${n(y + o * 1.15)} ${500 + gx} ${n(y + o * 1.15)}Q${500 + gx - w * .8} ${n(y + o * 1.15)} ${500 + gx - w} ${y}Z`, '#ff6b6b', 9, c) : P(`M${500 + gx - w * .7} ${n(y + 8 - s * .4)}Q${500 + gx} ${n(y + 8 + s * 1.5)} ${500 + gx + w * .7} ${n(y + 8 - s * .4)}`, 'none', 15, c));
+  }
+  function mark(k, s, l) {
+    if (!k || s < .01) return '';
+    if (k === '!' || k === '?') return `<text x="855" y="190" style="font-family:var(--vs-font-head,Arial,sans-serif)" font-weight="900" font-size="190" text-anchor="middle" fill="#ffd23f" stroke="${L}" stroke-width="16" paint-order="stroke" transform="translate(855 130) scale(${n(s)}) translate(-855 -130) rotate(${n(10 + 5 * S(l * 5))} 855 130)">${k}</text>`;
+    if (k === 'spark') return [[180,250,46],[830,220,56],[110,330,28]].map(([x, y, r], i) => P(`M0 ${-r}Q8 -8 ${r} 0Q8 8 0 ${r}Q-8 8 ${-r} 0Q-8 -8 0 ${-r}Z`, '#ffd23f', 7, L, `transform="translate(${x} ${y}) scale(${n(s * (.8 + .25 * S(l * 5 + i * 2)))})"`)).join('');
+    if (k === 'drip') return P(`M500 845q-40 30 0 55t0 50q-50 40 20 ${n(30 + 6 * S(l * 3))}`, 'none', 26) + P(`M500 845q-40 30 0 55t0 50q-50 40 20 ${n(30 + 6 * S(l * 3))}`, 'none', 13, '#ff8a3d');
+    let g = ''; for (let i = 0; i < 40; i++) { const t = l - rnd(i) * .5; if (t < 0) continue; const x = 500 + (rnd(i + 50) - .5) * 1100 * (1 - Math.exp(-2 * t)), y = 400 - (700 + rnd(i + 9) * 600) * t + 900 * t * t; if (y < 1000) g += `<rect x="${n(x)}" y="${n(y)}" width="20" height="13" rx="3" fill="${['#ff8a3d', '#ffd23f', '#5fe3ff', '#7ddc6a'][i % 4]}" transform="rotate(${n(t * 300 + i * 40)} ${n(x)} ${n(y)})" opacity="${n(s)}"/>`; } return g;
+  }
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const bubble = (txt, s) => { if (s < .01) return ''; const a = String(txt).split('\n'), w = Math.max(...a.map(x => x.length)) * 30 + 100, h = a.length * 58 + 60, x = Math.max(60, 780 - w / 2), y = 60 - h; return `<g transform="translate(700 80) scale(${n(s)}) translate(-700 -80)">${P(`M640 ${y + h - 8}L690 ${y + h + 60}L730 ${y + h - 8}`, '#fff')}${R(x, y, w, h, 46, '#fff')}${P(`M650 ${y + h - 9}L690 ${y + h + 45}L722 ${y + h - 9}Z`, '#fff', 0)}${a.map((v, i) => `<text x="${n(x + w / 2)}" y="${y + 72 + i * 58}" text-anchor="middle" style="font-family:var(--vs-font-body,Arial,sans-serif)" font-weight="800" font-size="50" fill="#111">${esc(v)}</text>`).join('')}</g>`; };
+
+  function mount(svg, opt) {
+    svg.setAttribute('viewBox', '-90 -320 1180 1350'); let last = 'idle';
+    const cues = [...opt.cues].sort((a, b) => a.at - b.at).map(c => { const mv = c.do === 'enter' || c.do === 'exit', p = mv ? c.pose || (c.do === 'enter' ? 'idle' : last) : c.do; last = p; return { ...c, move: mv && c.do, p: POSES[p] }; });
+    if (!cues.length || cues[0].at > 0) cues.unshift({ at: 0, p: POSES.idle });
+    const val = (i, t) => i ? Object.fromEntries(NUM.map(k => [k, mix(cues[i].from[k], cues[i].p[k], back((t - cues[i].at) / TR))])) : cues[0].p;
+    cues.forEach((c, i) => { if (i) c.from = val(i - 1, c.at); });
+    const M = opt.mouth, trk = (a, t) => { const x = t * M.fps, i = Math.floor(x); return t < 0 ? 0 : mix(a[i] || 0, a[i + 1] || 0, x - i); };
+    const api = { duration: cues[cues.length - 1].at + 2, seek(t) {
+      let i = 0; while (i + 1 < cues.length && cues[i + 1].at <= t) i++;
+      const c = cues[i], pr = cues[i - 1], l = t - c.at, e = i ? clamp(l / TR) : 1, q = { ...val(i, t) };
+      const add = (u, w) => { if (u && u.p.loop && w > 0) { const o = u.p.loop(t - u.at); for (const k in o) q[k] += o[k] * w; } }; add(c, e); add(pr, 1 - e);
+      let x = 0, y = 0, hide = false; const ent = cues.find(u => u.move === 'enter'); if (ent && t < ent.at) hide = true;
+      if (c.move) { const k = clamp(l / .55), o = c.move === 'enter' ? 1 - back(k) : k * k, d = { left: [-1300, 0], right: [1300, 0] }[c.side] || [0, 1300]; x = d[0] * o; y = d[1] * o; if (c.move === 'exit' && k >= 1) hide = true; }
+      if (hide) { svg.innerHTML = ''; return api; }
+      if (M) { const mt = t - (M.at || 0), on = trk(M.on, mt); q.open = mix(q.open, trk(M.open, mt), on); q.w = mix(q.w, .45 + .6 * trk(M.wide, mt), on); }
+      const bt = ((t + .6) % 3.1) / .17, b = bt < 1 ? S(bt * Math.PI) : 0, hover = 12 * S(t * 2.4), sw = e < .35 && pr ? pr.p : c.p;
+      const bob = (k) => 10 * S(t * 2.4 + k);
+      svg.innerHTML = `<g transform="translate(${n(x)} ${n(y)})">` + (opt.shadow === false ? '' : `<ellipse cx="500" cy="985" rx="${n(190 + hover + q.y * .4)}" ry="24" fill="#000" opacity=".16"/>`)
+        + `<g transform="translate(0 ${n(q.y + hover)}) rotate(${n(q.rot + S(t * 1.7))} 500 560)">`
+        + P('M500 70C500 20 560 10 560 -40', 'none', 34) + P('M500 70C500 20 560 10 560 -40', 'none', 18, '#ff8a3d')
+        + R(410, 60, 180, 190, 14, '#8fa2b3') + R(330, 92, 340, 40, 20, '#cfdae3') + R(330, 150, 340, 40, 20, '#cfdae3') + R(330, 208, 340, 40, 20, '#cfdae3')
+        + R(270, 264, 460, 386, 84, '#e9eff4') + P('M290 560Q300 630 356 640H646Q700 630 712 560Q600 610 500 610T290 560Z', '#c3d0da', 0) + R(308, 306, 384, 296, 58, '#14202b') + P('M346 350Q356 330 392 328', 'none', 12, '#3c5366')
+        + face(q, sw.eyes, b) + R(370, 650, 260, 86, 16, '#ff8a3d') + P('M392 672H470', 'none', 10, '#ffc193') + P('M430 736H570V770L528 826H472L430 770Z', '#e3b341') + P('M448 752H500', 'none', 9, '#fbe39a') + '</g>'
+        + hand(q.lx, q.ly + bob(1) + q.y * .5, q.la, sw.lk, -1) + hand(q.rx, q.ry + bob(2) + q.y * .5, q.ra, sw.rk, 1)
+        + mark(c.p.mark, back((l - .1) / .35), l) + (pr && pr.p.mark !== c.p.mark ? mark(pr.p.mark, 1 - clamp(l / .18), t - pr.at) : '') + (c.say ? bubble(c.say, back((l - .1) / .35)) : '') + (pr && pr.say ? bubble(pr.say, 1 - clamp(l / .15)) : '') + '</g>';
+      return api;
+    } };
+    return api.seek(0);
+  }
+  window.VideoMascot.register('nozzle', { POSES, mount });
+})();

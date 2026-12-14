@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Video studio: mascot &amp; style</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:#f3f4f2;color:#1b211c;min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#stage{position:relative;height:100vh;overflow:hidden;position:sticky;top:0}#title{position:absolute;left:6%;top:6%;right:6%;margin:0;font-size:clamp(28px,4.4vw,64px)}#cap{position:absolute;left:6%;bottom:5%;font-size:clamp(16px,1.6vw,24px)}
+#m{position:absolute;left:14%;right:14%;bottom:13%;height:62%}aside{padding:24px 22px;background:#fff;border-left:1px solid #dde0da}
+h2{font-size:13px;font-weight:650;margin:22px 0 8px;color:#5b665d}h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:8px}button{font:inherit;min-height:40px;padding:7px 13px;border:1px solid #c9cec6;border-radius:9px;background:#fff;color:inherit;cursor:pointer}button:hover{border-color:#58705c}button:focus-visible{outline:3px solid #8fc59a;outline-offset:1px}button[aria-pressed=true]{background:#20472b;border-color:#20472b;color:#fff}
+pre{white-space:pre-wrap;word-break:break-word;background:#f3f4f2;border-radius:9px;padding:12px;font-size:13px;margin:0 0 8px}p{margin:8px 0;color:#5b665d}
+@media(max-width:800px){body{display:block}#stage{height:62vh}aside{border:0}}
+</style><style id="css"></style></head><body>
+<main id="stage" class="vs-bg"><h1 id="title" class="vs-title">In 3D dễ hơn bạn nghĩ</h1><div id="m"></div><div id="cap" class="vs-caption">Phụ đề mẫu</div></main>
+<aside><h2>Mascot</h2><div class="row" id="mascots"></div><h2>Style</h2><div class="row" id="styles"></div><p id="about"></p><h2>Động tác</h2><div class="row" id="poses"></div>
+<h2>Dùng cho một video</h2><pre id="one"></pre><h2>Nhớ làm mặc định của tôi</h2><pre id="mem"></pre></aside>
+<script>/*CODE*/</script><script>
+const I=/*INFO*/null,$=i=>document.getElementById(i);let s={...I.start},pose='wave',t0=0,rig;
+if(!I.styles[s.style])s.style=Object.keys(I.styles)[0];
+const row=(id,list,cur,fn)=>{$(id).textContent='';for(const[k,n]of list){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',k===cur);b.onclick=()=>{fn(k);draw()};$(id).append(b)}};
+function draw(){row('mascots',[...Object.entries(I.mascots).map(([k,v])=>[k,v.name]),['none','Không dùng']],s.mascot,k=>s.mascot=k);row('styles',Object.entries(I.styles).map(([k,v])=>[k,v.name]),s.style,k=>s.style=k);row('poses',VideoMascot.STANDARD.map(p=>[p,p]),pose,k=>pose=k);
+$('css').textContent=I.styles[s.style].css;$('about').textContent=I.styles[s.style].about;$('m').style.display='';rig=VideoMascot.mount($('m'),{mascot:s.mascot,autoSeek:false,cues:[{at:0,do:'idle'},{at:.25,do:pose}]});t0=performance.now();
+$('one').textContent=`studio.py apply <project> --mascot ${s.mascot} --style ${s.style}`;$('mem').textContent=`studio.py prefer --mascot ${s.mascot} --style ${s.style}`}
+draw();(function f(){rig.seek((performance.now()-t0)/1000);requestAnimationFrame(f)})();
+</script></body></html>
