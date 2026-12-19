@@ -63,16 +63,6 @@
   }
  ],
  "tts": {
-  "voice": "Hải Đăng",
-  "ref": "voices/lead.wav",
-  "speed": 1.05,
-  "read": {
-   "Tegu": "Te Gu",
-   "Nozzle": "Nô Dồ",
-   "nozzle": "nô dồ"
-  },
-  "sample": "Chào bạn, mình là Tegu! Mình thích thử, hỏng thì sửa, rồi in lại. Cùng làm thật nhé!",
-  "pitch": 0.91,
-  "fx": "soft"
+  "same_as": "zorva3d"
  }
 }

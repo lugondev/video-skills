@@ -16,11 +16,15 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | motionmaxxing | [Tejashmakwana/motionmaxxing](https://github.com/Tejashmakwana/motionmaxxing) | Đạo diễn motion & gate đo (`look.py`, `lint.mjs`) chống "AI slop" cho phim HyperFrames/HTML |
 | LumReels | [lumtekvn/lumreels](https://github.com/lumtekvn/lumreels) | Chữ → video dọc theo 100+ mẫu phong cách (AI viết cảnh HTML/WebGL, render HyperFrames), font + giọng tiếng Việt, nhạc/SFX sẵn |
 | claude-animation-skills | [artemnovitckii/claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) | 11 style hoạt hình reel: stick-figure, zach-3d-films, low-poly, minecraft voxel, kurzgesagt, dan-koe, map-route, breakdown, graph |
+| claude-animation | [buildwithhanif/claude-animation-skill](https://github.com/buildwithhanif/claude-animation-skill) | Hoạt hình vẽ tay 2D bằng code (node canvas → MP4): storybook, cọ + màu nước, nhân vật có rig, game/action có hit-stop, low-poly loop, SFX/nhạc tổng hợp không bản quyền (luật đã chưng cất vào `references/animation.md`) |
 | line-art-animation | [JDhruv14/line-art-animation](https://github.com/JDhruv14/line-art-animation) | Hoạt hình nét mực SVG/TS (nhân vật đi/chạy/phản ứng, cảnh phố/quán, ngày/đêm, xuất video) |
 | Lottie (text-to-lottie) | [diffusionstudio/lottie](https://github.com/diffusionstudio/lottie) | Tạo animation Lottie/Bodymovin JSON chuẩn Skia Skottie (logo, icon, UI microinteraction, lower third) |
 | HeyGen Skills | [heygen-com/skills](https://github.com/heygen-com/skills) | AI Avatar, v3 Video Agent & dịch/lồng tiếng video khớp khẩu hình (cần `HEYGEN_API_KEY`) |
 | explainroo | [vincentsch/explainroo](https://github.com/vincentsch/explainroo) | Explainer nhanh không cần API key (Kokoro TTS local + Whisper word timing + Canvas) |
 | OpenMontage | [OpenMontageInc/OpenMontage](https://github.com/OpenMontageInc/OpenMontage) | Route chuyên biệt: tạo clip bằng AI video gen (Veo/Sora/Kling/Seedance/ComfyUI), ghép stock footage (Pexels/Pixabay), dựng cảnh 3D Blender & storyboard Backlot (`AGPL-3.0`) |
+| rea-video | [JuneYaooo/rea-video](https://github.com/JuneYaooo/rea-video) | Mổ xẻ video tham khảo từng shot: quay thật / AI / code, nhịp dựng, âm thanh, vì sao hút, kế hoạch làm lại (VIDEO.md) |
+| shorts-kit | [howznguyen/shorts-kit](https://github.com/howznguyen/shorts-kit) | Short kể chuyện kiến thức bằng Remotion: luật SOUL, 20 flow kể chuyện, sổ fact, bản đồ VN/globe, 160+ thẻ shot (luật đã chưng cất vào `references/directing.md`) |
+| Luật đạo diễn | chưng cất từ shorts-kit, video-shotcraft, OpenMontage, rea-video, image-studio, imagine, claude-animation | `references/directing.md` (kịch bản, flow, storyboard, chọn ảnh/footage/nhạc, bìa + caption), `references/animation.md` (nhân vật diễn, chi tiết nét vẽ, nhịp on twos, hit-stop, SFX theo va chạm), `references/image-prompts.md`, `scripts/script_check.py`, `scripts/handoff.py` |
 | three.js skills | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 3D, shader, hậu kỳ |
 | Motion skills | [iart-ai/motion-skills](https://github.com/iart-ai/motion-skills) + 19 pack | 56 skill motion graphics theo định dạng |
 | motionclone | [codename-zen/motionclone](https://github.com/codename-zen/motionclone) | Đo & tái tạo chuyển động web |
@@ -36,7 +40,13 @@ scripts/install.sh           symlink skill vào ~/.claude/skills  (--engines, --
 skills/video-studio/
   SKILL.md                   router: yêu cầu → engine → pipeline → kiểm tra
   references/engines.md      so sánh engine, cheat sheet lệnh
-  references/pipelines.md    11 pipeline dựng sẵn (link YouTube → Shorts, talking head → reel, launch film, nhạc + SFX…)
+  references/directing.md    tư duy đạo diễn: brief, flow kể chuyện, viết cho giọng đọc, sổ fact, storyboard, chọn ảnh/footage/nhạc, bìa + caption, phân phối
+  references/reverse.md      mổ xẻ video tham khảo (rea-video): làm thế nào, vì sao hút, làm lại bằng engine của mình
+  references/animation.md    nghề hoạt hình: beat có trạng thái cuối, chi tiết base→texture→edge, rig, nhịp on twos, hit-stop, SFX theo va chạm, engine claude-animation
+  references/sound.md        mix (mức âm lượng, EQ cho giọng), canh SFX, chọn BPM/tông, prompt tạo nhạc
+  references/video-prompts.md  prompt video AI: 5 ô bắt buộc, từ vựng camera, cách viết riêng cho Seedance/Veo/Sora/Kling/Runway/LTX/Hunyuan/Grok
+  references/image-prompts.md  viết prompt ảnh AI (ảnh mới / sửa ảnh), ảnh khung đầu cho video AI, thói quen chi phí
+  references/pipelines.md    13 pipeline dựng sẵn (link YouTube → Shorts, talking head → reel, launch film, phân tích video viral, tập series có lồng tiếng…)
   references/production.md   quy trình kết hợp engine: hợp đồng dự án, các bước & cổng duyệt, chuẩn bàn giao, tiêu chí chất lượng
   references/plugins.md      profile nhân vật (tên, hình, màu, chuyển động, âm thanh), mascot, style: chọn, đổi, ghi nhớ, tự tạo
   references/tts.md          giọng đọc tiếng Việt: cài, chọn giọng, lồng tiếng theo kịch bản
@@ -45,10 +55,12 @@ skills/video-studio/
   references/catalog.md      danh sách mọi SKILL.md trong vendor/ (tự sinh)
   scripts/doctor.sh          kiểm tra toolchain
   scripts/project.py         dự án: init / status / shots (cắt chuẩn khung) / rough / cues (SFX theo EDL)
+  scripts/script_check.py    soát kịch bản tiếng Việt trước TTS (dấu hai chấm, câu dài, câu sáo, số chưa có nguồn) + nghe lại giọng bằng whisper tìm đoạn lặp
+  scripts/handoff.py         bàn giao: thử bìa ở cỡ lưới 200 px, caption.txt, pinned-comment.txt có đủ credit
   scripts/finish.py          cổng cuối: định dạng, loudness (tự sửa), check nội dung, contact sheet, credits, báo cáo
   scripts/studio.py          chọn profile / mascot / style cho từng video, nhớ theo người yêu cầu, trang xem thử, tạo plugin mới
   scripts/mouth.py           file giọng nói → khẩu hình mascot (mọi ngôn ngữ, có tiếng Việt)
-  scripts/tts.py             cài & chạy giọng đọc tiếng Việt VieNeu-TTS v3 Turbo ngay trên máy (tự đo, 25 giọng, clone giọng)
+  scripts/tts.py             cài & chạy giọng đọc tiếng Việt ngay trên máy: Qwen3-TTS Vi (rõ hơn, chậm hơn) hoặc VieNeu-TTS v3 Turbo (nhanh, 25 giọng); clone giọng
   scripts/sfx_kit.py         tổng hợp bộ âm thanh riêng cho từng profile (không vướng bản quyền)
   plugins/art/iso.js         28 minh hoạ động theo nét vẽ zorva3d.com
   plugins/                   profile (zorva3d: Tegu + Nozzle theo branding zorva3d.com; tegu-maker, nozzle-lab), mascot (tegu, nozzle) và style (zorva, zorva-dark, maker-paper, clean-dark, pop-color) có sẵn
@@ -89,4 +101,4 @@ python3 skills/video-studio/scripts/finish.py media/content/ten-du-an/out/ten-du
 
 Trong Claude Code: “tải video này rồi cắt thành 3 shorts có phụ đề”, “làm video launch 20s cho app X”, “thêm lower third vào clip.mp4”… — `video-studio` sẽ chọn engine.
 
-Một số engine cần cài thêm khi dùng lần đầu (skill sẽ hỏi trước): venv faster-whisper cho claude-shorts (`setup.sh`), `doctor.sh` + thư viện SFX cho ghost-editor (khóa Gemini tùy chọn), `setup.sh` cho `claude-video-effects`, `./install.sh` trong `artemnovitckii_claude-animation-skills`, `npx explainroo doctor --fetch` cho explainroo, `HEYGEN_API_KEY` + CLI cho HeyGen skills, venv riêng (`requirements.txt`) + `.env` API key cho OpenMontage, build motionclone bằng pnpm, `npm ci` trong `vendor/lumtekvn_lumreels` cho LumReels, `manim` cho skill toán.
+Một số engine cần cài thêm khi dùng lần đầu (skill sẽ hỏi trước): venv faster-whisper cho claude-shorts (`setup.sh`), `doctor.sh` + thư viện SFX cho ghost-editor (khóa Gemini tùy chọn), `setup.sh` cho `claude-video-effects`, `./install.sh` trong `artemnovitckii_claude-animation-skills`, `npm install --no-package-lock` trong `buildwithhanif_claude-animation-skill/plugins/claude-animation/skills/claude-animation`, `npx explainroo doctor --fetch` cho explainroo, `HEYGEN_API_KEY` + CLI cho HeyGen skills, venv riêng (`requirements.txt`) + `.env` API key cho OpenMontage, build motionclone bằng pnpm, `npm ci` trong `vendor/lumtekvn_lumreels` cho LumReels, `manim` cho skill toán.

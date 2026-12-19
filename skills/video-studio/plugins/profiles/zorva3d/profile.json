@@ -125,6 +125,7 @@
   "tts": {
    "voice": "Minh Đức",
    "ref": "voices/partner.wav",
+   "ref_text": "Đã nhận yêu cầu, nhiệt độ ổn định, lớp đầu bám đều, mọi thông số đều đạt.",
    "fx": "robot-clear",
    "speed": 1,
    "read": {
@@ -132,12 +133,44 @@
     "Nozzle": "Nô Dồ",
     "nozzle": "nô dồ"
    },
-   "sample": "Nozzle đây. Tôi lo phần kiểm tra: đo trước, in sau. Số liệu đạt thì mới gọi là xong."
+   "sample": "Nozzle đây. Tôi lo phần kiểm tra: đo trước, in sau. Số liệu đạt thì mới gọi là xong.",
+   "f0": 190.5,
+   "clone": "ref",
+   "shift": 1.2144,
+   "calibrated": {
+    "date": "2026-12-17",
+    "engine": "qwen",
+    "model": "beyoru/Qwen3-TTS-12Hz-1.7B-Vi",
+    "files": {
+     "ref": "20e5eef6e7",
+     "base": "50fb27a31b"
+    },
+    "ref": {
+     "raw_hz": 156.9,
+     "shift": 1.2144,
+     "likeness": 0.9511,
+     "likeness_min": 0.9469,
+     "between": 0.9809,
+     "between_min": 0.9693,
+     "score": 1.932
+    },
+    "base": {
+     "raw_hz": 141.6,
+     "shift": 1.3454,
+     "likeness": 0.9487,
+     "likeness_min": 0.9421,
+     "between": 0.983,
+     "between_min": 0.9719,
+     "score": 1.9316
+    }
+   },
+   "base": "voices/partner-base.wav"
   }
  },
  "tts": {
   "voice": "Hải Đăng",
   "ref": "voices/lead.wav",
+  "ref_text": "Ồ, hay quá! Mình vừa nghĩ ra một ý tưởng mới. Bạn ơi, mình cùng làm thử ngay nhé!",
   "speed": 1.05,
   "read": {
    "Tegu": "Te Gu",
@@ -146,6 +179,37 @@
   },
   "sample": "Chào bạn, mình là Tegu! Mình thích thử, hỏng thì sửa, rồi in lại. Cùng làm thật nhé!",
   "pitch": 0.91,
-  "fx": "soft"
+  "fx": "soft",
+  "f0": 199.5,
+  "clone": "base",
+  "shift": 1.3965,
+  "base": "voices/lead-base.wav",
+  "calibrated": {
+   "date": "2026-12-17",
+   "engine": "qwen",
+   "model": "beyoru/Qwen3-TTS-12Hz-1.7B-Vi",
+   "files": {
+    "ref": "ea17406340",
+    "base": "b8e2130da0"
+   },
+   "ref": {
+    "raw_hz": 238.8,
+    "shift": 0.8354,
+    "likeness": 0.9385,
+    "likeness_min": 0.9354,
+    "between": 0.9734,
+    "between_min": 0.965,
+    "score": 1.9118
+   },
+   "base": {
+    "raw_hz": 142.9,
+    "shift": 1.3965,
+    "likeness": 0.9695,
+    "likeness_min": 0.9664,
+    "between": 0.975,
+    "between_min": 0.9646,
+    "score": 1.9445
+   }
+  }
  }
 }

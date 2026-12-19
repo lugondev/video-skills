@@ -1,4 +1,7 @@
 {
+ "zorva3d.com": "dô va ba đê chấm com",
+ "ZORVA": "Dô va",
+ "Zorva": "Dô va",
  "PLA": "pê lờ a",
  "PETG": "pét di",
  "ABS": "a bê ét",
@@ -8,5 +11,15 @@
  "STEP": "stép",
  "3MF": "ba em ép",
  "FDM": "ép đê mờ",
- "AMS": "a em ét"
+ "AMS": "a em ét",
+ "infill": "in phiu",
+ "Infill": "In phiu",
+ "gyroid": "giai rô ít",
+ "Gyroid": "Giai rô ít",
+ "cubic": "kiu bích",
+ "Top Z": "Tóp dét",
+ "support": "xờ pót",
+ "Support": "Xờ pót",
+ "interface": "in tơ phây",
+ "Prusa": "Pru sa"
 }

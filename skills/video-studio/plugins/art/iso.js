@@ -2,6 +2,7 @@
    isometric for parts, flat for paper, screens and signs, brand palette only, a 160 x 100 box, on a light panel.
    Same geometry as the site, plus motion: parts print upward with a lime top layer, spools turn, strands run, signs pop in.
    VideoArt.mount(el, { name:'load', at:4.5, out:9, rate:1 })   follows HyperFrames "hf-seek"; elsewhere call .seek(seconds).
+   Other proportions: view:'0 0 160 109' with scenes drawn for that box.
    VideoArt.define(name, (k, t, p) => svgString)   k(i) = entrance 0..1 of the i-th element, t = seconds since `at`, p = pen (below). */
 (function (root) {
   const ZORVA = { G:'#101115', G2:'#1b1c22', GT:'#3a3b42', O:'#ff552e', OD:'#d63f1c', OI:'#bf2200', L:'#c7f36b', LD:'#93c23c', LR:'#addc52', W:'#fffdf8', P2:'#e8e4da', P3:'#d8d4ca', S:'#5f5f66' };
@@ -86,7 +87,7 @@
       if (typeof o === 'string') o = { name: o };
       const f = A[o.name]; if (!f) throw new Error(`No illustration "${o.name}". Have: ${Object.keys(A).join(', ')}`);
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = pen({ ...api.colors, ...(o.colors || {}) }), at = o.at || 0, step = (o.step || .13);
-      svg.setAttribute('viewBox', '0 0 160 100'); svg.setAttribute('role', 'img'); svg.style.cssText = 'display:block;width:100%;height:100%;overflow:hidden';
+      svg.setAttribute('viewBox', o.view || '0 0 160 100'); svg.setAttribute('role', 'img'); svg.style.cssText = 'display:block;width:100%;height:100%;overflow:hidden';
       el.textContent = ''; el.append(svg); if (o.panel !== false) el.classList.add('vs-panel');
       const it = { name: o.name, seek(t) {
         const l = (t - at) * (o.rate || 1), off = o.out != null ? cl((t - o.out + .2) / .2) : 0;

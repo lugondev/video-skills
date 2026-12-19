@@ -1,21 +1,30 @@
 #!/usr/bin/env python3
-"""Vietnamese voices on this computer: installs and runs VieNeu-TTS v3 Turbo (Apache-2.0, offline, no key, no PyTorch).
+"""Vietnamese voices on this computer, offline, no key. Two engines: VieNeu-TTS v3 Turbo (fast, any computer) and Qwen3-TTS 1.7B tuned for Vietnamese (clearer, slower, Apple Silicon).
 
     tts.py install [--fast] [--force]           set up its own Python, download the model (~0.9 GB in all), measure this machine, keep the best setting
+    tts.py install --engine qwen               add Qwen3-TTS (~5 GB more, needs VieNeu first) and make it the default
+    tts.py use     qwen|vieneu                 change the default engine; --engine on say / script / hear changes it once
     tts.py doctor                              what is installed, which setting, how fast
     tts.py voices  [--samples DIR]             the 25 built-in voices + your clones; --samples speaks one line with each
     tts.py say     "TEXT" -o a.wav [--voice NAME] [--speed 1.0]
     tts.py script  PROJECT [--redo 3,5]        PROJECT/build/voice.json -> one voice per character, timings, mouth tracks
     tts.py hear    PROFILE [-o DIR]            the characters of a profile introduce themselves
     tts.py design  PROFILE [--who partner] --from "Hải Đăng" --pitch 1.4 [--fx robot]   make a cartoon voice, kept in the profile
-    tts.py design  PROFILE [--who partner] --ref CLIP.wav [--fx robot]                  or use a recording as that character's voice
-    tts.py clone   NAME REF.wav                your own voice from a clean 3-8 s clip (only a voice you have permission to use)
+    tts.py design  PROFILE [--who partner] --ref CLIP.wav --text "WORDS IN IT" [--fx robot]   or use a recording as that character's voice
+    tts.py calibrate PROFILE                   once per profile (and after a new clip): which clip Qwen clones + one pitch factor per character
+    tts.py refcheck PROFILE                    do the words in each voice clip match its ref_text (whisper)?
+    tts.py clone   NAME REF.wav [--text "…"]   your own voice from a clean 3-8 s clip (only a voice you have permission to use)
     tts.py tune    [--fast]                    measure again; --fast = int8, quicker and slightly less clear (without it: back to full quality)
     tts.py uninstall                           remove everything it installed
 
-voice.json: {"start": 0.5, "gap": 0.35, "tail": 1.5, "lines": [{"who": "lead", "text": "Chào, mình là Tegu!"}, {"who": "partner", "text": "Nozzle đây.", "gap": 0.2}]}
+voice.json: {"start": 0.5, "gap": 0.35, "tail": 1.5, "pace": 1.0, "split": true, "lines": [{"who": "lead", "text": "Chào, mình là Tegu!"}, {"who": "partner", "text": "Nozzle đây.", "gap": 0.2}]}
   "read": spoken form when it differs from the caption ("1,75 mm" -> "một phẩy bảy lăm mi li mét"); "voice", "speed", "at" override one line.
+  "pace" speeds the whole film up or down and keeps every character at its profile speed (a line's own "speed" leaves the profile: avoid).
+One character = one voice: the profile's "f0" (Hz) is the character's approved pitch; each line is pulled to it, to the character's
+speaking rate and to one speech level, and Qwen keeps the best of --takes per line. The table printed at the end shows what is left.
 Voices come from the profile: "tts": {"ref": "voices/lead.wav", "fx": "robot"} (a clip in the profile) or {"voice": "…", "speed": 1.0, "read": {"Tegu": "Te Gu"}}, for the lead and inside "partner".
+One mascot = one voice: another profile with the same character says "tts": {"same_as": "zorva3d"} or "zorva3d/partner"; a mascot without
+a voice in its profile speaks with mascot.json "voice". New lines that drift from the character are retaken once by themselves (--no-fix).
 How to read PLA, PETG, TPU… is in plugins/pronounce.json.
 Cues in the text: [cười] [thở dài] [hắng giọng].
 """
@@ -26,10 +35,12 @@ import os
 import platform
 import re
 import shutil
+import statistics
 import subprocess
 import sys
 
 import studio
+import voice_metrics as vm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("VIDEO_STUDIO_TTS") or os.path.expanduser("~/.local/share/video-studio/tts")
@@ -41,7 +52,32 @@ HOME_OUT = os.path.join(studio.HOME, "voices")
 PACKAGES = ["sea-g2p==0.11.0", "onnxruntime==1.32.0", "numpy==2.5.5", "soundfile==0.14.0", "soxr==1.2.0", "kaldi-native-fbank==1.23.3",
             "tokenizers==0.23.3", "huggingface-hub==2.7.0", "PyYAML==6.0.4"]
 ENGINE = "vieneu==3.8.7"
+QWEN = os.path.join(ROOT, "qwen")
+QPY = os.path.join(QWEN, "venv", "bin", "python")
+QMODEL = ("beyoru/Qwen3-TTS-12Hz-1.7B-Vi", "9d3d3afb8580ab0f26a8f8c6c3b71593bbb3ff78")  # Apache-2.0
+QPACKAGES = ["mlx-audio==0.6.10", "mlx==0.32.5", "soundfile==0.14.0", "numpy==2.5.5", "transformers==5.27.1", "huggingface-hub==2.7.0"]
 FALLBACK = {"lead": "Hải Đăng", "partner": "Minh Đức"}
+# Keeping one character one voice across lines (see voice_metrics.py and tts_worker_qwen.py):
+TAKES = 2          # Qwen speaks every line this many times and keeps the take closest to the character (likeness + pitch)
+PULL = 0.0         # lines are no longer pulled to one speaking rate: it squeezed lines with pauses inside by up to 12 %
+                   # (words ran together) and took away the change of pace that carries expression (2026-12-19). Only flagged.
+FAST = 5.3         # syllables a second: above this a character's lines sound rushed (Tegu at pace 1.07 was 5.5): WARN
+WOBBLE = 3.0       # semitones a line may sit away from its character's pitch before it is flagged for --redo
+FIX_ST = 2.0       # a newly spoken line further than this from the character's pitch (or sounding less like it) is re-taken once, automatically
+FIX_TAKES = 4      # takes for that automatic retake
+FLAT = 8.0         # semitones of pitch movement (voice_metrics.liveliness): a line of 6+ syllables below this reads flat and is retaken too
+LIVELY = 0.002     # per semitone (up to 16) in the choice between two takes, as in tts_worker_qwen.py
+SHORT = 4          # lines under 4 syllables ("Chính xác!", "Đúng rồi!") rise in pitch as prosody, the same voice (measured 2026-12-19:
+                   # +4..+6 st with any punctuation, lower case or a lead-in sentence), and a speaker embedding of <1 s is noise:
+                   # they are neither retaken nor flagged
+MAX_TEMPO = 0.12   # a line's speaking rate may be changed by at most 12 %
+VOICE_LUFS = -17   # the finished voice track; every line first gets the same active speech level
+CACHE_V = "v3"
+# Pitch is NEVER moved line by line: asetrate moves the timbre with the pitch, so a different shift per line makes each
+# line a slightly different person. Each character gets ONE constant factor ("shift", from tts.py calibrate).
+CAL_SENTENCES = ["Bản in này bám bàn rất chắc, lớp đầu đều và phẳng.", "Sao máy lại kêu lách tách vậy nhỉ?",
+                 "Hãy sấy nhựa ở bốn mươi lăm độ trong bốn giờ.", "Được rồi, mình thử lại ngay!",
+                 "Đầu phun là vật tư tiêu hao, cần thay định kỳ."]
 PROBE = ["Lớp đầu chưa bám, hãy lau sạch bàn in rồi cân lại đầu phun.", "Nhựa này in nhanh, chính xác, dễ dùng và không bị cong vênh."]
 
 
@@ -86,6 +122,89 @@ def work(jobs=(), conf=None, offline=True, names=False, quiet=False, refs=None):
     return done, voices + [[f"{n} — giọng của bạn (clone)", n] for n in mine], load
 
 
+def engine(a=None, plan=None, dir_=None, cast=None):
+    """Asked now > the film's voice.json > what the film was spoken with before > the engine the characters' voices
+    were calibrated on (a character sounds like itself only there) > the default."""
+    e = getattr(a, "engine", None) or (plan or {}).get("engine")
+    if not e and dir_:
+        old = studio.read(os.path.join(dir_, "build", "voice.timing.json"), {})
+        e = old and old.get("engine", "vieneu")
+    if not e and cast:
+        cal = {studio.voice(c).get("calibrated", {}).get("engine", "qwen") for c in cast.values() if studio.voice(c).get("calibrated")}
+        e = cal.pop() if len(cal) == 1 else None
+    e = e or need().get("use", "vieneu")
+    if e == "qwen" and not os.path.exists(os.path.join(QWEN, "model", "ready")):
+        sys.exit("Qwen3-TTS is not installed — run: tts.py install --engine qwen   (or pass --engine vieneu)")
+    return e
+
+
+def speak(jobs, conf=None, refs=None, quiet=False, eng="vieneu"):
+    """jobs: [{"text","voice","out","seed"?}]; refs: {voice id: {"wav","text"}} for clips that live in a profile."""
+    if eng == "vieneu":
+        return work(jobs, conf, refs={k: {"wav": r["wav"], "denoise": r.get("denoise", False)} for k, r in (refs or {}).items()}, quiet=quiet)[0]
+    # Qwen has no voices of its own: each one is cloned from a clip and the words spoken in it. A built-in voice gets its clip from VieNeu, once.
+    clips, make = dict(refs or {}), []
+    for v in {j["voice"] for j in jobs} - set(clips):
+        mine = os.path.join(CLONES, v + ".wav")
+        if os.path.exists(mine):
+            txt = mine[:-4] + ".txt"
+            clips[v] = {"wav": mine, "text": open(txt, encoding="utf-8").read().strip() if os.path.exists(txt) else None}
+        else:
+            clips[v] = {"wav": os.path.join(QWEN, "refs", v + ".wav"), "text": REF_TEXT}
+            if not os.path.exists(clips[v]["wav"]):
+                make.append({"text": REF_TEXT, "voice": v, "out": clips[v]["wav"]})
+    if make:
+        os.makedirs(os.path.join(QWEN, "refs"), exist_ok=True)
+        work(make, conf, quiet=True)
+    p = subprocess.Popen([QPY, os.path.join(HERE, "tts_worker_qwen.py")], env=env(), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    p.stdin.write(json.dumps({"model": os.path.join(QWEN, "model"), "clips": clips, "jobs": list(jobs)}))
+    p.stdin.close()
+    done = []
+    for line in p.stdout:
+        if not line.startswith("@"):
+            continue
+        r = json.loads(line[1:])
+        done.append(r)
+        if not quiet:
+            print(f"  {r['i'] + 1}/{len(jobs)}  {r['audio']:.1f} s of voice in {r['took']:.1f} s, {r.get('takes', 1)} takes, likeness {r.get('sim', 0):.3f}" + ("   WARN ran to its limit: listen, or --redo" if r["capped"] else ""), flush=True)
+    err = p.stderr.read()
+    if p.wait() or len(done) != len(jobs):
+        sys.exit("Qwen3-TTS failed: " + (err.strip()[-900:] or "no message"))
+    return done
+
+
+def install_qwen(a):
+    need()
+    if sys.platform != "darwin" or platform.machine() != "arm64":
+        sys.exit("this build of Qwen3-TTS runs on Apple Silicon only; use VieNeu here")
+    uv = shutil.which("uv") or sys.exit("needs uv: brew install uv")
+    ready = os.path.join(QWEN, "model", "ready")
+    if a.force or not os.path.exists(ready):
+        free = shutil.disk_usage(ROOT).free / 1e9
+        if free < 8:
+            sys.exit(f"needs about 5 GB and some room to work: only {free:.1f} GB free")
+        print("1/3 Python environment", flush=True)
+        subprocess.run([uv, "venv", "-q", "--clear", "--python", "3.12", os.path.join(QWEN, "venv")], check=True)
+        subprocess.run([uv, "pip", "install", "-q", "--python", QPY, *QPACKAGES], check=True)
+        print("2/3 model (about 4.5 GB)", flush=True)
+        subprocess.run([os.path.join(QWEN, "venv", "bin", "hf"), "download", QMODEL[0], "--revision", QMODEL[1], "--exclude", "samples/*", "--exclude", "adapter/*", "--local-dir", os.path.join(QWEN, "model")], env=env(False), check=True)
+        with open(ready, "w") as f:
+            f.write("@".join(QMODEL))
+    print("3/3 measuring this machine", flush=True)
+    out = os.path.join(QWEN, "t.wav")
+    done = speak([{"text": t, "voice": "Minh Đức", "out": out} for t in ["Xin chào bạn.", *PROBE]], eng="qwen", quiet=True)[1:]
+    os.remove(out)
+    studio.write(CONF, {**studio.read(CONF), "use": "qwen", "qwen": {"model": "@".join(QMODEL), "speed": round(sum(d["audio"] for d in done) / sum(d["took"] for d in done), 2)}})
+    cmd_doctor(a)
+
+
+def cmd_use(a):
+    conf = need()
+    engine(a)
+    studio.write(CONF, {**conf, "use": a.engine})
+    print(f"ok default engine: {a.engine}")
+
+
 def tune(fast=False):
     """Time this machine with a few thread counts. Full precision (fp32) unless --fast (int8).
     Apple M1, 2026-12: fp32 2.2-2.5x real time, int8 3.4x. Whisper read back 12 hard sentences twice: 33 wrong words of 324 for fp32, 37 for int8,
@@ -114,6 +233,8 @@ def tune(fast=False):
 
 
 def cmd_install(a):
+    if a.engine == "qwen":
+        return install_qwen(a)
     if os.path.exists(CONF) and not a.force:
         return cmd_doctor(a)
     uv = shutil.which("uv") or sys.exit("needs uv: brew install uv   (https://docs.astral.sh/uv)")
@@ -137,7 +258,9 @@ def cmd_install(a):
 def cmd_doctor(a):
     c = need()
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(ROOT) for f in fs if not os.path.islink(os.path.join(d, f))) / 1e9
-    print(f"ok {c['engine']}: {c['precision']}, {c['threads']} threads, {c['speed']}x real time, loads in {c['load']} s, {size:.1f} GB in {ROOT}")
+    print(f"ok {c['engine']}: {c['precision']}, {c['threads']} threads, {c['speed']}x real time, loads in {c['load']} s, {size:.1f} GB in {ROOT}"
+          + (f"; Qwen3-TTS Vi 1.7B: {c['qwen']['speed']}x real time" if c.get("qwen") else "") + f"; default: {c.get('use', 'vieneu')}"
+          + ("; rubberband ok" if RUBBERBAND else "; WARN no rubberband (brew install rubberband): falls back to atempo, which bends tones"))
 
 
 def cmd_voices(a):
@@ -162,6 +285,7 @@ def respell(text, own=None):
 # Colour that cloning cannot carry. The voice stays readable: tones and consonants are untouched, only the "material" changes.
 FX = {
     "soft": "equalizer=f=3600:t=q:w=1.1:g=-3.5,highshelf=f=6500:g=-5,deesser=i=0.35",  # takes the edge off a high voice
+    "polish": "highpass=f=80,equalizer=f=500:t=q:w=1:g=-2,equalizer=f=3000:t=q:w=1.2:g=2.5,deesser=i=0.3,acompressor=threshold=-26dB:ratio=3:attack=3:release=20:makeup=3",  # narrator: clear on a phone (references/sound.md); opt-in
     "robot": "highpass=f=140,aecho=0.85:0.75:9|17:0.32|0.2,tremolo=f=46:d=0.28",
     "robot-clear": "highpass=f=190,equalizer=f=320:t=q:w=1:g=-4,equalizer=f=2900:t=q:w=1:g=5,highshelf=f=6000:g=3,aecho=0.9:0.6:7:0.2,tremolo=f=52:d=0.14",  # words first, machine second
     "robot-metal": "highpass=f=160,chorus=0.7:0.8:14|22:0.35|0.25:0.3|0.4:1.6|2,aecho=0.85:0.8:7:0.4,tremolo=f=60:d=0.4",
@@ -169,33 +293,77 @@ FX = {
 }
 
 
-def speaker(who, p, line=None):
-    """What one line is spoken with: the line's own voice, else the character's clip in the profile ("ref"), else its built-in voice."""
-    t, line = (p or {}).get("tts", {}), line or {}
-    out = {"id": line.get("voice") or t.get("voice") or FALLBACK[who], "speed": line.get("speed") or t.get("speed", 1.0), "pitch": 1.0, "fx": "", "refs": {}, "read": t.get("read")}
+def speaker(who, p, line=None, pace=1.0, eng="qwen"):
+    """What one line is spoken with. The character's voice comes from studio.voice(): its own tts, or the one it shares
+    with "same_as" / its mascot, so the same mascot sounds the same in every profile and film.
+    Speed = the character's speed x the film's pace (a line's own "speed" overrides it, and then it no longer follows the profile).
+    "f0" = the character's pitch in Hz as approved; "shift" = the ONE constant factor (tts.py calibrate) every line gets."""
+    t, line = studio.voice(p), line or {}
+    name = (p or {}).get("name", who)
+    out = {"id": line.get("voice") or t.get("voice") or FALLBACK[who], "speed": line.get("speed") or t.get("speed", 1.0) * pace, "pitch": 1.0, "fx": "", "refs": {}, "read": t.get("read"),
+           "f0": None if line.get("voice") else t.get("f0"), "owner": None if line.get("voice") else t.get("_owner"), "clip": None}
     out["label"] = out["id"]
-    if not line.get("voice"):
-        out["fx"], out["pitch"] = t.get("fx", ""), t.get("pitch", 1.0)
-        if t.get("ref"):
-            wav = os.path.join(p["dir"], t["ref"])
-            if not os.path.exists(wav):
-                sys.exit(f"{p.get('name', who)}: no voice clip {wav}")
-            with open(wav, "rb") as f:
-                out["id"] = "ref-" + hashlib.sha1(f.read()).hexdigest()[:10]
-            out["label"] = f"{p.get('name', who)} ({t['ref']})"
-            out["refs"] = {out["id"]: {"wav": wav, "denoise": False}}
-    if out["fx"] and out["fx"] not in FX:
+    if line.get("voice") or not t:
+        return out
+    out["fx"] = t.get("fx", "")
+    if out["fx"] not in ("",) and out["fx"] not in FX:
         sys.exit(f"no voice effect '{out['fx']}' — have: {', '.join(FX)}")
+    cal = t.get("calibrated") or {}
+    if cal.get("files") and cal["files"] != studio.voice_files(t):
+        sys.exit(f"{name}: the voice clip of {t['_owner']} changed after it was calibrated — run: tts.py calibrate {t['_owner'].split('/')[0]}")
+    if eng != "qwen" and t.get("voice") and t.get("f0"):
+        # VieNeu (drafts): its built-in voice is stable by itself; one factor brings it to the character's pitch
+        base = os.path.join(t["_dir"], t["base"]) if t.get("base") else None
+        hz = vm.f0(vm.load(base)) if base and os.path.exists(base) else None
+        out.update(id=t["voice"], pitch=round(t["f0"] / hz, 4) if hz else t.get("pitch", 1.0), clip=t["voice"])
+        out["label"] = f"{name} ({t['voice']} x{out['pitch']:.2f}, VieNeu draft)"
+        return out
+    # "clone": "base" = clone the natural source voice instead of the designed clip (tts.py calibrate decides)
+    out["pitch"] = t.get("shift", t.get("pitch", 1.0)) if eng == "qwen" else t.get("pitch", 1.0)
+    src = t.get("base") if t.get("clone") == "base" and t.get("base") else t.get("ref")
+    if src:
+        wav = os.path.join(t["_dir"], src)
+        if not os.path.exists(wav):
+            sys.exit(f"{name}: no voice clip {wav}")
+        out["id"] = out["clip"] = "ref-" + studio.file_id(wav)
+        out["label"] = f"{name} ({t['_owner']}: {src})"
+        out["refs"] = {out["id"]: {"wav": wav, "denoise": False, "text": t.get("ref_text"),
+                                   **({"f0": t["f0"] / (out["pitch"] or 1)} if t.get("f0") else {})}}
     return out
 
 
-def finish(src, dst, speed, fx="", pitch=1.0):
-    """Same loudness for every line, speed and pitch apart from each other (pitch 0.92 = a little lower, 1.08 = a little higher), 48 kHz mono, silence at both ends trimmed."""
+RUBBERBAND = shutil.which("rubberband")
+
+
+def finish(src, dst, speed, fx="", pitch=1.0, gain=None):
+    """Pitch (asetrate: the timbre moves with it, the character's ONE factor) then speed, 48 kHz mono, silence at both ends trimmed.
+    The time-stretch is Rubber Band R3 when installed: ffmpeg atempo after asetrate bent Vietnamese tones (whisper heard
+    "Hở"->"Hờ", "nhựa"->"nhợ", "Rẻ"->"Dẻ" on zorva-top-z, 2026-12-19; Rubber Band: word errors 10.2 % -> 8.8 %). brew install rubberband.
+    gain (dB) = a fixed gain chosen from the line's active speech level; without it, loudnorm (fine for one clip, uneven on 1 s lines)."""
     trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03"
-    flt = f"{trim},areverse,{trim},areverse,asetrate={round(48000 * pitch)},aresample=48000,atempo={speed / pitch:.4f},{FX[fx] + ',' if fx else ''}loudnorm=I=-17:TP=-2:LRA=7,aresample=48000"
-    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", flt, "-ac", "1", "-c:a", "pcm_s16le", dst], capture_output=True, text=True)
+    level = f"volume={gain:.2f}dB,alimiter=limit=0.89:level=false" if gain is not None else "loudnorm=I=-17:TP=-2:LRA=7"
+    tempo = speed / pitch
+    run = lambda args: subprocess.run(args, capture_output=True, text=True)
+    if RUBBERBAND and abs(tempo - 1) > .002:
+        a, b = dst + ".p.wav", dst + ".t.wav"
+        r = run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", f"{trim},areverse,{trim},areverse,asetrate={round(48000 * pitch)},aresample=48000", "-ac", "1", "-c:a", "pcm_f32le", a])
+        r = r if r.returncode else run([RUBBERBAND, "-3", "-q", "-T", f"{tempo:.5f}", a, b])
+        r = r if r.returncode else run(["ffmpeg", "-v", "error", "-y", "-i", b, "-af", f"{FX[fx] + ',' if fx else ''}{level},aresample=48000", "-ac", "1", "-c:a", "pcm_s16le", dst])
+        for x in (a, b):
+            if os.path.exists(x):
+                os.remove(x)
+    else:
+        flt = f"{trim},areverse,{trim},areverse,asetrate={round(48000 * pitch)},aresample=48000,atempo={tempo:.4f},{FX[fx] + ',' if fx else ''}{level},aresample=48000"
+        r = run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", flt, "-ac", "1", "-c:a", "pcm_s16le", dst])
     if r.returncode:
-        sys.exit("ffmpeg: " + r.stderr[-400:])
+        sys.exit("finish: " + (r.stderr or r.stdout)[-400:])
+
+
+def lufs(p):
+    """Integrated loudness of a file."""
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", p, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True)
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    return float(m[-1]) if m else VOICE_LUFS
 
 
 def length(p):
@@ -206,41 +374,139 @@ def length(p):
 def cmd_say(a):
     conf = need()
     raw = a.output + ".raw.wav"
-    work([{"text": respell(a.text), "voice": a.voice, "out": os.path.abspath(raw)}], conf)
+    speak([{"text": respell(a.text), "voice": a.voice, "out": os.path.abspath(raw)}], conf, eng=engine(a))
     finish(raw, a.output, a.speed)
     os.remove(raw)
     print(f"ok {a.output} ({length(a.output):.2f} s)")
 
 
+def retake(lines, fresh, conf, refs, eng, split=False):
+    """Lines spoken in this run that drift from their character (pitch more than FIX_ST semitones off its f0, or likeness
+    clearly below its other lines) are spoken FIX_TAKES more times with another seed; the closer take is kept.
+    Lines from earlier runs are never touched: a line the user already approved keeps its take."""
+    bad = []
+    for ln in lines:
+        goal = ln["f0_target"]
+        if ln["i"] not in fresh or not goal:
+            continue
+        off = vm.semitones(ln["hz"] * ln["pitch"], goal) if ln["hz"] else 0.0
+        sims = sorted(x["sim"] for x in lines if x["who"] == ln["who"] and x["sim"] and x["syl"] >= SHORT)
+        med = sims[len(sims) // 2] if sims else None
+        flat = ln["syl"] >= 6 and ln["live"] < FLAT
+        if ln["syl"] >= SHORT and (abs(off) > FIX_ST or flat or (ln["sim"] and med and ln["sim"] < med - .02)):
+            bad.append((ln, off))
+    if not bad:
+        return
+    print(f"  retaking {len(bad)} line(s) that drift from their character or read flat: {', '.join(str(ln['i']) for ln, _ in bad)} ({FIX_TAKES} takes each)")
+    jobs = [{"text": ln["spoken"], "voice": ln["vid"], "out": ln["raw"][:-8] + ".alt.raw.wav", "takes": FIX_TAKES, "line": ln["i"], "split": split,
+             "seed": int(hashlib.sha1((ln["raw"] + "fix").encode()).hexdigest()[:5], 16)} for ln, _ in bad]
+    for (ln, off), j, r in zip(bad, jobs, speak(jobs, conf, refs, eng=eng, quiet=True)):
+        x = vm.load(j["out"])
+        hz = vm.f0(x)
+        off2 = vm.semitones(hz * ln["pitch"], ln["f0_target"]) if hz else 12.0
+        live2 = vm.liveliness(x)
+        old = (ln["sim"] or 0) - .02 * abs(off) + LIVELY * min(ln["live"], 16)
+        new = (r.get("sim") or 0) - .02 * abs(off2) + LIVELY * min(live2, 16)
+        what = f"{off:+.1f} -> {off2:+.1f} st, movement {ln['live']:.1f} -> {live2:.1f} st, likeness {ln['sim'] or 0:.3f} -> {r.get('sim', 0):.3f}"
+        if new > old:
+            os.replace(j["out"], ln["raw"])
+            studio.write(ln["meta"], {"sim": r.get("sim"), "takes": r.get("takes"), "retake": True})
+            ln.update(hz=hz, lvl=vm.level(x), sim=r.get("sim"), live=live2, rate=ln["syl"] / max(vm.span(x), .3) * ln["speed"])
+            print(f"    line {ln['i']}: {what}: kept the retake")
+        else:
+            os.remove(j["out"])
+            print(f"    line {ln['i']}: {what}: kept the first")
+
+
 def cmd_script(a):
     conf = need()
     plan = studio.read(os.path.join(a.dir, "build", "voice.json"))
-    prof = studio.character(studio.resolve(argparse.Namespace(profile=None, mascot=None, style=None, user=a.user, dir=a.dir)))
-    cast = {"lead": prof, "partner": studio.partner(prof) if prof else {}}
+    got = studio.resolve(argparse.Namespace(profile=None, mascot=None, style=None, user=a.user, dir=a.dir))
+    prof = studio.character(got)
+    mid = got.get("mascot", {}).get("id")
+    if not prof and mid and mid != "none":  # no profile, but a mascot on screen: it speaks with the mascot's voice
+        prof = {"mascot": mid, "name": studio.plugins("mascot")[mid]["name"], "dir": studio.plugins("mascot")[mid]["dir"]}
+    cast = {"lead": prof and {**prof, "role": "lead"}, "partner": studio.partner(prof) if prof else {}}
+    eng = engine(a, plan, a.dir, cast)
+    for who, c in cast.items():
+        cal = studio.voice(c).get("calibrated") if c else None
+        if cal and cal.get("engine", "qwen") != eng:
+            print(f"  WARN {who}: its voice is calibrated on {cal.get('engine', 'qwen')}; {eng} gives a draft (same pitch, not the same timbre). Final voice: --engine {cal.get('engine', 'qwen')}")
+    for who, c in cast.items():
+        if c and not studio.voice(c):
+            print(f"  WARN {who} ({c.get('name')}): no voice in its profile or mascot; it speaks with the built-in {FALLBACK[who]} and will sound different elsewhere")
     vo, plug, audio = (os.path.join(a.dir, *p) for p in (("build", "vo"), ("film", "assets", "plugins"), ("film", "assets", "audio")))
     for d in (vo, plug, audio):
         os.makedirs(d, exist_ok=True)
     redo = {int(x) for x in a.redo.split(",")} if a.redo else set()
+    pace = float(plan.get("pace", 1.0))
+    # one sentence at a time (tts_worker_qwen.py). A film voiced before this existed keeps its approved takes unless voice.json says "split": true
+    old = studio.read(os.path.join(a.dir, "build", "voice.timing.json"), {})
+    split = bool(plan.get("split", old.get("split", not old))) and eng == "qwen"
+    takes = int(a.takes or plan.get("takes", TAKES))
     lines, jobs, refs = [], [], {}
     for i, ln in enumerate(plan["lines"], 1):
         who = ln.get("who", "lead")
         if who not in cast:
             sys.exit(f'line {i}: "who" is lead or partner, not "{who}"')
-        sp = speaker(who, cast[who], ln)
+        if ln.get("speed"):
+            print(f"  WARN line {i}: its own speed {ln['speed']} replaces the character's profile speed; use \"pace\" in voice.json for the whole film")
+        if ln.get("voice"):
+            print(f"  WARN line {i}: its own voice \"{ln['voice']}\" replaces the character's voice: this line will not sound like {who}")
+        sp = speaker(who, cast[who], ln, pace, eng)
         refs.update(sp["refs"])
         text = ln.get("read") or respell(ln["text"], sp["read"])
-        key = hashlib.sha1(json.dumps([text, sp["id"], conf["engine"], conf["precision"]]).encode()).hexdigest()[:12]
+        key = hashlib.sha1(json.dumps([text, sp["id"], *(QMODEL if eng == "qwen" else (conf["engine"], conf["precision"])), CACHE_V, *(["split"] if split else [])]).encode()).hexdigest()[:12]
         raw = os.path.abspath(os.path.join(vo, key + ".raw.wav"))
+        meta = raw[:-8] + ".json"
         if i in redo or not os.path.exists(raw):
-            jobs.append({"text": text, "voice": sp["id"], "out": raw})
-        lines.append({"who": who, "text": ln["text"], "voice": sp["label"], "speed": sp["speed"], "fx": sp["fx"], "pitch": sp["pitch"], "raw": raw, "gap": ln.get("gap", plan.get("gap", .35)), "at": ln.get("at")})
-    print(f"{len(lines)} lines, {len(jobs)} to speak")
+            jobs.append({"text": text, "voice": sp["id"], "out": raw, "takes": takes, "line": i, "split": split,
+                         **({"seed": int.from_bytes(os.urandom(3), "big")} if i in redo else {})})
+        lines.append({"i": i, "who": who, "text": ln["text"], "spoken": text, "voice": sp["label"], "vid": sp["id"], "sp": sp, "speed": sp["speed"], "fx": sp["fx"], "pitch": sp["pitch"],
+                      "f0_target": sp["f0"], "raw": raw, "meta": meta, "gap": ln.get("gap", plan.get("gap", .35)), "at": ln.get("at")})
+    print(f"{len(lines)} lines, {len(jobs)} to speak ({eng}{f', {takes} takes each' if eng == 'qwen' else ''}{', sentence by sentence' if split else ''}), pace {pace}")
     if jobs:
-        work(jobs, conf, refs=refs)
+        for j, r in zip(jobs, speak(jobs, conf, refs, eng=eng)):
+            studio.write(j["out"][:-8] + ".json", {"sim": r.get("sim"), "takes": r.get("takes")})
+    # measure every line as the model made it
+    for ln in lines:
+        x = vm.load(ln["raw"])
+        ln["hz"], ln["lvl"] = vm.f0(x), vm.level(x)
+        ln["syl"] = len(re.findall(r"\w+", ln["spoken"]))
+        ln["rate"] = ln["syl"] / max(vm.span(x), .3) * ln["speed"]
+        ln["live"] = vm.liveliness(x)
+        ln["sim"] = (studio.read(ln["meta"], {}) or {}).get("sim")
+    fresh = {j["line"] for j in jobs}
+    if eng == "qwen" and fresh and not a.no_fix:
+        retake(lines, fresh, conf, refs, eng, split)
+    # one constant pitch per character (the profile's shift); only the speaking rate is evened out, which leaves the timbre alone
+    for who in cast:
+        rows = [ln for ln in lines if ln["who"] == who]
+        if not rows:
+            continue
+        heard = sorted(ln["hz"] * ln["pitch"] for ln in rows if ln["hz"] and ln["syl"] >= SHORT)
+        median_hz = float(statistics.median(heard)) if heard else None
+        goal_hz = rows[0]["f0_target"]
+        if goal_hz and median_hz and len(heard) >= 3 and abs(vm.semitones(goal_hz, median_hz)) > 1.5:
+            print(f"  WARN {who}: lines sit {vm.semitones(median_hz, goal_hz):+.1f} semitones from the profile's {goal_hz:.0f} Hz: run tts.py calibrate on the profile")
+        long_rates = sorted(ln["rate"] for ln in rows if ln["syl"] >= 6)
+        goal_rate = long_rates[len(long_rates) // 2] if long_rates else None
+        for ln in rows:
+            ln["hz_out"] = ln["hz"] * ln["pitch"] if ln["hz"] else None
+            ref_hz = goal_hz or median_hz  # the character's pitch, the same for every film; the film's median only without one
+            ln["wobble"] = vm.semitones(ln["hz_out"], ref_hz) if ln["hz_out"] and ref_hz else 0.0
+            ln["pitch_out"], ln["shift"] = ln["pitch"], 0.0
+            ln["rate_off"] = goal_rate / ln["rate"] if goal_rate and ln["syl"] >= 6 else 1.0
+            ln["tempo"] = max(1 - MAX_TEMPO, min(1 + MAX_TEMPO, ln["rate_off"] ** PULL)) if PULL and goal_rate and ln["syl"] >= 6 else 1.0
+        if goal_rate and goal_rate > FAST:
+            print(f"  WARN {who}: {goal_rate:.1f} syllables/s, words run together above {FAST}: lower \"pace\" in voice.json (now {pace}) or shorten the text")
+    levels = [ln["lvl"] for ln in lines if ln["lvl"] is not None]
+    goal_lvl = sorted(levels)[len(levels) // 2] if levels else -20
     t = plan.get("start", .5)
     for i, ln in enumerate(lines, 1):
         ln["file"] = os.path.join(vo, f"{i:02d}-{ln['who']}.wav")
-        finish(ln["raw"], ln["file"], ln["speed"], ln["fx"], ln["pitch"])
+        gain = max(-10, min(10, goal_lvl - ln["lvl"])) if ln["lvl"] is not None else 0
+        finish(ln["raw"], ln["file"], ln["speed"] * ln["tempo"], ln["fx"], ln["pitch_out"], gain=gain)
         ln["at"] = round(t if ln["at"] is None else ln["at"], 2)
         ln["dur"] = round(length(ln["file"]), 2)
         t = ln["at"] + ln["dur"] + ln["gap"]
@@ -253,6 +519,13 @@ def cmd_script(a):
                         "-map", "[o]", "-c:a", "pcm_s16le", out], check=True)
 
     lay(lines, os.path.join(audio, "voice.wav"))
+    whole = os.path.join(audio, "voice.wav")
+    g = VOICE_LUFS - lufs(whole)
+    for ln in lines:  # one gain for every line: the balance between lines and characters stays as set above
+        tmp = ln["file"] + ".tmp.wav"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ln["file"], "-af", f"volume={g:.2f}dB,alimiter=limit=0.89:level=false", "-c:a", "pcm_s16le", tmp], check=True)
+        os.replace(tmp, ln["file"])
+    lay(lines, whole)
     for who in cast:
         rows = [ln for ln in lines if ln["who"] == who]
         mouth = os.path.join(plug, f"mouth-{who}.js")
@@ -263,9 +536,39 @@ def cmd_script(a):
         else:
             with open(mouth, "w", encoding="utf-8") as f:
                 f.write("window.VS_MOUTH = window.VS_MOUTH || {};\n")
-    studio.write(os.path.join(a.dir, "build", "voice.timing.json"), {"duration": total, "lines": [{k: ln[k] for k in ("who", "text", "voice", "at", "dur")} for ln in lines]})
+    rnd = lambda v, n=1: None if v is None else round(v, n)
+    tj = os.path.join(a.dir, "build", "voice.timing.json")
+    voices = {}
+    for ln in lines:
+        sp = ln["sp"]
+        if ln["who"] not in voices and sp["owner"]:
+            voices[ln["who"]] = {"owner": sp["owner"], "clip": sp["clip"], "shift": sp["pitch"], "fx": sp["fx"], "engine": eng}
+    for who, v in (studio.read(tj, {}).get("voices") or {}).items():
+        if who in voices and v != voices[who]:
+            print(f"  NOTE {who}: voice settings changed since the last run ({', '.join(k for k in v if v[k] != voices[who].get(k))}): all its lines now use the new ones")
+    studio.write(tj, {"duration": total, "engine": eng, "pace": pace, "split": split, "voices": voices, "lines": [
+        {**{k: ln[k] for k in ("who", "text", "voice", "at", "dur")}, "hz": rnd(ln["hz_out"]), "off_st": rnd(ln["wobble"], 2), "tempo": rnd(ln["tempo"], 3),
+         "rate": rnd(ln["rate"] * ln["tempo"], 2), "likeness": rnd(ln["sim"], 3)} for ln in lines]})
+    print("   #     at   dur  who     pitch Hz (st off character)  syl/s  likeness  moves  text")
     for i, ln in enumerate(lines, 1):
-        print(f"  {i:>2} {ln['at']:>6.2f} +{ln['dur']:<5.2f} {ln['who']:<8}{ln['voice']}: {ln['text']}")
+        flag = []
+        if abs(ln.get("wobble", 0)) > WOBBLE and ln["syl"] >= SHORT:
+            flag.append(f"pitch {ln['wobble']:+.1f} st off the character")
+        if ln["syl"] >= 6 and ln["live"] < FLAT:
+            flag.append(f"reads flat ({ln['live']:.1f} st)")
+        if abs(ln.get("rate_off", 1) - 1) > 0.25:
+            flag.append("speaking rate far off its character")
+        others = [x["sim"] for x in lines if x["who"] == ln["who"] and x["sim"] and x["syl"] >= SHORT]
+        if ln["syl"] >= SHORT and ln["sim"] and others and ln["sim"] < sorted(others)[len(others) // 2] - .02:
+            flag.append("sounds less like the character")
+        hz = f"{ln['hz_out']:.0f} ({ln['wobble']:+.1f})" if ln["hz_out"] else "-"
+        print(f"  {i:>2} {ln['at']:>6.2f} {ln['dur']:>5.2f} {ln['who']:<8}{hz:>13}  {ln['rate'] * ln['tempo']:>8.1f}  {(ln['sim'] or 0):>8.3f}  {ln['live']:>5.1f}  {ln['text'][:44]}"
+              + (f"   WARN {', '.join(flag)}: --redo {i}" if flag else ""))
+    for who in cast:
+        hz = [ln["hz_out"] for ln in lines if ln["who"] == who and ln["hz_out"] and ln["syl"] >= SHORT]
+        if len(hz) > 1:
+            sts = [vm.semitones(h, hz[0]) for h in hz]
+            print(f"  {who}: pitch spread {max(sts) - min(sts):.1f} semitones across {len(hz)} lines" + (f", target {cast[who].get('tts', {}).get('f0')} Hz" if cast[who] and cast[who].get('tts', {}).get('f0') else ""))
     print(f"ok {audio}/voice.wav ({total} s), mouth-lead.js, mouth-partner.js, build/voice.timing.json")
 
 
@@ -281,18 +584,20 @@ def cmd_hear(a):
     out = os.path.abspath(a.output or os.path.join(HOME_OUT, a.profile))
     os.makedirs(out, exist_ok=True)
     rows, refs = [], {}
+    eng = engine(a, cast=cast)
     for who, c in cast.items():
         if not c:
             continue
-        sp = speaker(who, c)
+        sp = speaker(who, c, eng=eng)
         refs.update(sp["refs"])
         text = a.text or c.get("tts", {}).get("sample") or f"{c.get('phrases', {}).get('hello', 'Chào, mình là {name}!').replace('{name}', c['name'])} Rất vui được gặp bạn."
         rows.append({"sp": sp, "text": text, "raw": os.path.join(out, f".{who}.wav"), "file": os.path.join(out, f"{c['name']}.wav")})
-    work([{"text": respell(r["text"], r["sp"]["read"]), "voice": r["sp"]["id"], "out": r["raw"]} for r in rows], refs=refs, quiet=True)
+    speak([{"text": respell(r["text"], r["sp"]["read"]), "voice": r["sp"]["id"], "out": r["raw"], "takes": TAKES, "split": True} for r in rows], refs=refs, quiet=True, eng=eng)
     for r in rows:
-        finish(r["raw"], r["file"], r["sp"]["speed"], r["sp"]["fx"], r["sp"]["pitch"])
+        finish(r["raw"], r["file"], r["sp"]["speed"], r["sp"]["fx"], r["sp"]["pitch"])  # the same constant as in films
         os.remove(r["raw"])
-        print(f"  {r['sp']['label']}: {r['text']}\n    {r['file']}")
+        got = vm.f0(vm.load(r["file"]))
+        print(f"  {r['sp']['label']}: {r['text']}\n    {r['file']}  ({got:.0f} Hz" + ("" if r["sp"]["f0"] else "; once approved, put this as \"f0\" in the character's tts") + ")" if got else f"  {r['sp']['label']}: {r['text']}\n    {r['file']}")
     if len(rows) > 1:
         both = os.path.join(out, "ca-hai.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", *[x for r in rows for x in ("-i", r["file"])], "-filter_complex",
@@ -330,12 +635,128 @@ def cmd_design(a):
     mp = os.path.join(p["dir"], "profile.json")
     doc = studio.read(mp)
     part = doc if a.who == "lead" else doc["partner"]
-    part["tts"] = {**part.get("tts", {}), "ref": rel}
-    part["tts"].pop("fx", None)
+    # a new clip = a new voice: drop the link and the old calibration (they belonged to the previous clip)
+    part["tts"] = {k: v for k, v in part.get("tts", {}).items() if k not in ("same_as", "fx", "ref_text", "clone", "base", "shift", "f0", "calibrated")}
+    part["tts"]["ref"] = rel
+    if a.source:
+        part["tts"]["voice"], part["tts"]["pitch"] = a.source, 1.0
+    mv = studio.plugins("mascot").get(cast[a.who]["mascot"], {}).get("voice")
+    if mv and mv != f"{a.profile}/{a.who}":
+        part["tts"]["own"] = True
+        print(f"NOTE mascot {cast[a.who]['mascot']} already speaks with {mv}: this profile now has its own voice for it (\"own\": true), a different character on the same rig")
+    if a.text or a.source:
+        part["tts"]["ref_text"] = a.text or REF_TEXT
+    else:
+        print("WARN no --text (the words in the clip): Qwen3-TTS then copies the voice less closely")
     if a.fx:
         part["tts"]["fx"] = a.fx
     studio.write(mp, doc)
-    print(f"ok {dst} ({length(dst):.1f} s). Listen: tts.py hear {a.profile}")
+    print(f"ok {dst} ({length(dst):.1f} s). Next: tts.py calibrate {a.profile} (Qwen), then listen: tts.py hear {a.profile}")
+
+
+def cmd_calibrate(a):
+    """Measure, per character, which clip Qwen should clone and the ONE pitch factor that makes it sound like the profile's
+    clip as heard, then write it into the profile ("clone", "base", "shift", "f0", "calibrated")."""
+    conf = need()
+    if engine(a) != "qwen":
+        sys.exit("calibrate is for Qwen3-TTS (VieNeu speaks its built-in voices as they are)")
+    p, cast = profile(a.profile)
+    mp = os.path.join(p["dir"], "profile.json")
+    doc = studio.read(mp)
+    chars, base_jobs = {}, []
+    for who, c in cast.items():
+        t = (c or {}).get("tts", {})
+        if c and studio.voice(c) and studio.voice(c)["_owner"] != f"{a.profile}/{who}":
+            print(f"  {who}: speaks with the voice of {studio.voice(c)['_owner']} (same_as): calibrate that profile")
+            continue
+        if not c or not t.get("ref"):
+            continue
+        ref = os.path.join(p["dir"], t["ref"])
+        text = t.get("ref_text") or REF_TEXT
+        sources = {"ref": {"wav": ref, "text": text}}
+        if t.get("voice"):  # the natural voice the clip was designed from, speaking the same words
+            rel = os.path.join("voices", f"{who}-base.wav")
+            base = os.path.join(p["dir"], rel)
+            if not os.path.exists(base):
+                base_jobs.append({"text": text, "voice": t["voice"], "out": base + ".raw.wav", "_dst": base})
+            sources["base"] = {"wav": base, "text": text, "rel": rel}
+        design = t.get("pitch", 1.0)
+        heard = os.path.join(p["dir"], "voices", f".{who}-heard.wav")
+        finish(ref, heard, 1.0, t.get("fx", ""), design)
+        goal = vm.f0(vm.load(ref))
+        if not goal:
+            sys.exit(f"{who}: no pitch found in {ref}")
+        chars[who] = {"goal_hz": round(goal * design, 1), "fx": FX.get(t.get("fx", ""), ""), "heard": heard, "sources": sources}
+    if base_jobs:
+        work([{k: v for k, v in j.items() if k != "_dst"} for j in base_jobs], conf, quiet=True)
+        for j in base_jobs:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", j["out"], "-ac", "1", "-ar", "48000", j["_dst"]], check=True)
+            os.remove(j["out"])
+    if not chars:
+        sys.exit(f"{a.profile}: no character with its own voice clip to calibrate")
+    for who, c in chars.items():
+        warn = refcheck(c["sources"]["ref"]["wav"], c["sources"]["ref"]["text"])
+        if warn:
+            print(f"  WARN {who}: {warn}")
+    print(f"calibrating {', '.join(chars)} on {len(CAL_SENTENCES)} sentences x {a.takes} takes x {sum(len(c['sources']) for c in chars.values())} sources (a few minutes)")
+    p_ = subprocess.Popen([QPY, os.path.join(HERE, "tts_calibrate_qwen.py")], env=env(), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    p_.stdin.write(json.dumps({"model": os.path.join(QWEN, "model"), "sentences": CAL_SENTENCES, "takes": a.takes,
+                               "chars": {w: {**c, "sources": {n: {"wav": s["wav"], "text": s["text"]} for n, s in c["sources"].items()}} for w, c in chars.items()}}))
+    p_.stdin.close()
+    results = [json.loads(line[1:]) for line in p_.stdout if line.startswith("@")]
+    err = p_.stderr.read()
+    if p_.wait() or len(results) != len(chars):
+        sys.exit("calibration failed: " + err.strip()[-900:])
+    for r in results:
+        who, best = r["who"], r["best"]
+        part = doc if who == "lead" else doc["partner"]
+        t = part["tts"]
+        print(f"  {who} (clip heard at {r['goal_hz']:.0f} Hz):")
+        for n, m in r["sources"].items():
+            print(f"    clone {n:<4}  model speaks {m['raw_hz']:.0f} Hz -> x{m['shift']:.3f}   likeness to the clip {m['likeness']:.3f} (worst {m['likeness_min']:.3f})"
+                  f"   line to line {m['between']:.3f} (worst {m['between_min']:.3f})" + ("   <- chosen" if n == best else ""))
+        t["clone"], t["shift"], t["f0"] = best, r["sources"][best]["shift"], r["goal_hz"]
+        if "base" in chars[who]["sources"]:
+            t["base"] = chars[who]["sources"]["base"]["rel"]  # kept even when not cloned: VieNeu drafts measure their pitch on it
+        t["calibrated"] = {"date": __import__("datetime").date.today().isoformat(), "engine": "qwen", "model": QMODEL[0],
+                           "files": studio.voice_files({**t, "_dir": p["dir"]}), **{n: m for n, m in r["sources"].items()}}
+        os.remove(chars[who]["heard"])
+    studio.write(mp, doc)
+    print(f"ok {mp}: every film now clones the chosen clip and moves all lines of a character by its one factor. Listen: tts.py hear {a.profile}")
+
+def refcheck(wav, text):
+    """Qwen copies a voice from its clip AND the words said in it (ref_text): when they differ, every line drifts.
+    Transcribes the clip with the local whisper-cli; returns a warning, or "" when they match or whisper is missing."""
+    try:
+        import script_check as sc
+    except ImportError:
+        return ""
+    model = sc.whisper_model("medium") or sc.whisper_model("small")
+    if not sc.whisper_bin() or not model or not text:
+        return "" if text else "no ref_text: Qwen copies the voice less closely"
+    heard = " ".join(t for _, t in sc.transcribe(wav, model))
+    norm = lambda x: re.findall(r"[\wÀ-ỹ]+", sc.norm(x))
+    a_, b_ = norm(text), norm(heard)
+    import difflib
+    diff = [(" ".join(a_[i1:i2]), " ".join(b_[j1:j2])) for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a_, b_).get_opcodes() if op != "equal"]
+    if not diff:
+        return ""
+    words = "; ".join(f"ref_text \"{x}\" / heard \"{y}\"" for x, y in diff)
+    if len(diff) == 1 and len(diff[0][0].split()) <= 1:  # whisper misses a tone now and then: one word is a question for the ear
+        return f"one word differs ({words}): whisper may have misheard; listen, and if the clip really says it, fix ref_text and calibrate"
+    return f"ref_text and the clip differ ({words}). Fix ref_text to what is said, then calibrate"
+
+
+def cmd_refcheck(a):
+    p, cast = profile(a.profile)
+    for who, c in cast.items():
+        t = studio.voice(c)
+        if not t or not t.get("ref"):
+            continue
+        for k in ("ref", "base"):
+            if t.get(k):
+                w = refcheck(os.path.join(t["_dir"], t[k]), t.get("ref_text"))
+                print(f"  {who} {t['_owner']} {t[k]}: " + (w or "ok, ref_text matches"))
 
 
 def cmd_clone(a):
@@ -352,6 +773,9 @@ def cmd_clone(a):
     if os.path.exists(dst):
         sys.exit(f"{a.name} exists — remove {dst} first")
     subprocess.run(["ffmpeg", "-v", "error", "-i", a.ref, "-t", "8", "-ac", "1", "-ar", "48000", dst], check=True)
+    if a.text:
+        with open(dst[:-4] + ".txt", "w", encoding="utf-8") as f:
+            f.write(a.text)
     print(f"ok {a.name}: use it with --voice \"{a.name}\" or in a profile's tts.voice")
 
 
@@ -359,7 +783,7 @@ def cmd_uninstall(a):
     if not os.path.exists(os.path.join(ROOT, "venv")):
         sys.exit("nothing installed")
     kept = os.path.isdir(CLONES) and os.listdir(CLONES)
-    for p in ("venv", "models", "tune"):
+    for p in ("venv", "models", "tune", "qwen"):
         shutil.rmtree(os.path.join(ROOT, p), ignore_errors=True)
     if os.path.exists(CONF):
         os.remove(CONF)
@@ -372,6 +796,9 @@ def main():
     p = sp.add_parser("install")
     p.add_argument("--force", action="store_true")
     p.add_argument("--fast", action="store_true", help="int8 model: about 1.4x faster on Apple M1, slightly less clear")
+    both = {"choices": ["qwen", "vieneu"]}
+    p.add_argument("--engine", **both, default="vieneu")
+    sp.add_parser("use").add_argument("engine", **both)
     sp.add_parser("doctor")
     sp.add_parser("tune").add_argument("--fast", action="store_true")
     sp.add_parser("uninstall")
@@ -381,27 +808,38 @@ def main():
     p.add_argument("-o", "--output", required=True)
     p.add_argument("--voice", default=FALLBACK["lead"])
     p.add_argument("--speed", type=float, default=1.0)
+    p.add_argument("--engine", **both)
     p = sp.add_parser("script")
     p.add_argument("dir")
     p.add_argument("--redo", help="line numbers to speak again, e.g. 3,5")
+    p.add_argument("--takes", type=int, help=f"Qwen: speak each line N times and keep the one closest to the character (default {TAKES})")
+    p.add_argument("--no-fix", action="store_true", help="do not retake drifting lines automatically")
     p.add_argument("--user", default="me")
+    p.add_argument("--engine", **both)
     p = sp.add_parser("hear")
     p.add_argument("profile")
     p.add_argument("--text")
     p.add_argument("-o", "--output", metavar="DIR")
+    p.add_argument("--engine", **both)
     p = sp.add_parser("design")
     p.add_argument("profile")
     p.add_argument("--who", choices=["lead", "partner"], default="lead")
     p.add_argument("--from", dest="source", metavar="VOICE")
     p.add_argument("--pitch", type=float, default=1.4)
     p.add_argument("--ref", metavar="CLIP")
-    p.add_argument("--text", help="what the clip says: the mood of the sentence stays in the voice")
+    p.add_argument("--text", help="what the clip says (with --ref: the words in the recording); the mood of the sentence stays in the voice")
     p.add_argument("--fx")
+    p = sp.add_parser("calibrate")
+    p.add_argument("profile")
+    p.add_argument("--takes", type=int, default=2)
+    p.add_argument("--engine", **both)
+    sp.add_parser("refcheck").add_argument("profile")
     p = sp.add_parser("clone")
     p.add_argument("name")
     p.add_argument("ref")
+    p.add_argument("--text", help="the exact words spoken in REF.wav (Qwen3-TTS copies the voice better with them)")
     a = ap.parse_args()
-    {"install": cmd_install, "doctor": cmd_doctor, "voices": cmd_voices, "say": cmd_say, "script": cmd_script, "hear": cmd_hear, "design": cmd_design, "clone": cmd_clone,
+    {"install": cmd_install, "doctor": cmd_doctor, "voices": cmd_voices, "say": cmd_say, "script": cmd_script, "hear": cmd_hear, "design": cmd_design, "clone": cmd_clone, "calibrate": cmd_calibrate, "refcheck": cmd_refcheck, "use": cmd_use,
      "tune": lambda a: (need(), tune(a.fast)), "uninstall": cmd_uninstall}[a.cmd](a)
 
 

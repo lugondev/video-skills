@@ -4,8 +4,10 @@
    Seeks itself on HyperFrames "hf-seek". Elsewhere call m.seek(seconds) (Remotion: frame / fps). */
 (function (root) {
   const rigs = {}, manifests = {}, cast = {};
-  const STANDARD = ['idle','wave','point','pointUp','thumbsUp','success','celebrate','laugh','surprised','think','idea','fail','sad','angry','shrug','talk'];
-  const NEAR = { pointUp:'point', idea:'pointUp', thumbsUp:'success', success:'celebrate', celebrate:'wave', laugh:'celebrate', fail:'sad', sad:'idle', angry:'sad', shrug:'think', think:'idle', surprised:'idle', point:'talk', talk:'idle', wave:'idle' };
+  const STANDARD = ['idle','wave','point','pointUp','thumbsUp','success','celebrate','laugh','surprised','think','idea','fail','sad','angry','shrug','talk',
+    'nod','shakeHead','listen','present','explain','jump','dance','scared','sleepy','love','facepalm','bow'];
+  const NEAR = { pointUp:'point', idea:'pointUp', thumbsUp:'success', success:'celebrate', celebrate:'wave', laugh:'celebrate', fail:'sad', sad:'idle', angry:'sad', shrug:'think', think:'idle', surprised:'idle', point:'talk', talk:'idle', wave:'idle',
+    nod:'thumbsUp', shakeHead:'shrug', listen:'idle', present:'point', explain:'talk', jump:'celebrate', dance:'celebrate', scared:'surprised', sleepy:'sad', love:'laugh', facepalm:'fail', bow:'wave' };
   function nearest(id, pose, has) {
     const own = (manifests[id] || {}).fallback || {}, seen = new Set();
     while (!has(pose)) { if (seen.has(pose)) return 'idle'; seen.add(pose); pose = own[pose] || NEAR[pose] || 'idle'; }
@@ -32,7 +34,7 @@
     STANDARD, rigs, manifests, cast,
     register(id, rig) { rigs[id] = rig; },
     use(man, role) { if (!man) return; manifests[man.id] = man; if (man.type === 'images') rigs[man.id] = imageRig(man); if (role) cast[role] = man; document.documentElement.dataset.cast = cast.partner ? 'duo' : cast.lead ? 'solo' : 'none'; },
-    mount(el, opts) {
+    mount(el, opts = {}) {
       const role = opts.role || 'lead', id = opts.mascot || (cast[role] || {}).id, at = opts.at || 0;
       if (!id || id === 'none') { el.style.display = 'none'; return { id: 'none', duration: 0, seek() {} }; }
       const rig = rigs[id], man = (!opts.mascot && cast[role]) || manifests[id] || {}; if (!rig) throw new Error(`Mascot "${id}" is not loaded. Run studio.py apply.`);

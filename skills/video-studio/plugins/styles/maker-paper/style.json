@@ -14,5 +14,30 @@
   "L": "#8fd05a",
   "P2": "#ebe5cf",
   "P3": "#d9d2b8"
+ },
+ "draw": {
+  "preset": "editorial",
+  "paper": "#f7f4e6",
+  "ink": "#16190f",
+  "palette": [
+   "#d9541e",
+   "#3f8f34",
+   "#8fd05a",
+   "#f5cf3a",
+   "#8c5e3d"
+  ],
+  "line": {
+   "hero": 3,
+   "mid": 2,
+   "back": 1.2
+  },
+  "exposure": 2,
+  "boil": 0,
+  "finish": {
+   "grain": 0.1,
+   "flicker": 0.025,
+   "vignette": 0.18
+  },
+  "note": "storybook on drafting paper: acting on twos, camera on ones, still shots perfectly still; every surface base → texture → edge"
  }
 }

@@ -19,6 +19,7 @@ Style can also be a LumReels style: --style lumreels:<id>.
 """
 import argparse
 import base64
+import hashlib
 import json
 import mimetypes
 import os
@@ -39,7 +40,9 @@ LUM = os.path.join(HERE, "..", "vendor", "lumtekvn_lumreels", "templates", "guid
 KINDS = {"profile": "profiles", "mascot": "mascots", "style": "styles"}
 PARTS = ("mascot", "style")
 STANDARD = ["idle", "wave", "point", "pointUp", "thumbsUp", "success", "celebrate", "laugh", "surprised",
-            "think", "idea", "fail", "sad", "angry", "shrug", "talk"]
+            "think", "idea", "fail", "sad", "angry", "shrug", "talk",
+            "nod", "shakeHead", "listen", "present", "explain", "jump", "dance", "scared", "sleepy", "love", "facepalm", "bow"]
+QUIET = ("idle", "talk", "listen", "explain")  # poses that make no signature sound
 IMG = (".png", ".webp", ".svg", ".jpg", ".jpeg")
 
 
@@ -117,7 +120,9 @@ def character(got):
     p = {} if pid == "none" else plugins("profile")[pid]
     p = p and {**p, "_own": p["mascot"] == got["mascot"]["id"]}
     if p and not p["_own"]:
-        p = {**p, "mascot_options": {}, "tts": {}, "name": plugins("mascot").get(got["mascot"]["id"], p)["name"]}
+        m = plugins("mascot").get(got["mascot"]["id"], p)
+        # another mascot plays the lead: it speaks with ITS voice (mascot.json "voice"), never with a fallback
+        p = {**p, "mascot": got["mascot"]["id"], "mascot_options": {}, "tts": {"same_as": m["voice"]} if m.get("voice") else {}, "name": m["name"]}
     if p and p["style"] != got["style"]["id"]:
         p = {**p, "colors": {}}
     return p
@@ -128,7 +133,52 @@ def partner(p):
     q = p.get("partner")
     if not q or not p.get("_own"):
         return {}
-    return {"name": plugins("mascot")[q["mascot"]]["name"], **q, "dir": p["dir"], "user": p["user"]}
+    return {"name": plugins("mascot")[q["mascot"]]["name"], **q, "dir": p["dir"], "user": p["user"], "id": p.get("id"), "role": "partner"}
+
+
+def file_id(path):
+    """Short fingerprint of a file's bytes (a voice clip): the same clip anywhere gets the same id."""
+    with open(path, "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()[:10]
+
+
+def voice(c, seen=()):
+    """The voice a character really speaks with. One character = one voice in every profile and film:
+    tts.same_as "PROFILE" or "PROFILE/partner" borrows that character's voice (clip, calibration, fx, speed);
+    a character without tts speaks with its mascot's voice (mascot.json "voice"). Only "read" and "sample" stay local.
+    Returns the tts dict plus "_dir" (where its files are) and "_owner" ("zorva3d/lead"), or {} when it has none."""
+    if not c:
+        return {}
+    t = c.get("tts") or {}
+    if not t.get("ref") and not t.get("voice") and not t.get("same_as") and not t.get("own"):
+        mv = plugins("mascot").get(c.get("mascot"), {}).get("voice")
+        if mv and mv != f"{c.get('id')}/{c.get('role', 'lead')}":
+            t = {**t, "same_as": mv}
+    if t.get("same_as"):
+        key = t["same_as"] if "/" in t["same_as"] else t["same_as"] + "/lead"
+        if key in seen:
+            sys.exit(f"tts.same_as goes round in a circle: {' -> '.join(seen + (key,))}")
+        pid, who = key.split("/", 1)
+        p = plugins("profile").get(pid) or sys.exit(f"tts.same_as: no profile '{pid}'")
+        if who not in ("lead", "partner"):
+            sys.exit(f"tts.same_as '{key}': after '/' comes lead or partner")
+        owner = {**p, "role": "lead"} if who == "lead" else partner({**p, "_own": True})
+        if not owner:
+            sys.exit(f"tts.same_as '{key}': {pid} has no partner")
+        if owner.get("mascot") != c.get("mascot"):
+            sys.exit(f"tts.same_as '{key}' is the voice of mascot {owner.get('mascot')}, not of {c.get('mascot')}")
+        got = voice(owner, seen + (key,))
+        return {**got, **{k: t[k] for k in ("read", "sample") if k in t}} if got else {}
+    return {**t, "_dir": c["dir"], "_owner": f"{c.get('id')}/{c.get('role', 'lead')}"} if t else {}
+
+
+def voice_files(t):
+    """The clip(s) a voice is cloned from -> fingerprints, to know when a calibration no longer matches its files."""
+    out = {}
+    for k in ("ref", "base"):
+        if t.get(k) and os.path.exists(os.path.join(t["_dir"], t[k])):
+            out[k] = file_id(os.path.join(t["_dir"], t[k]))
+    return out
 
 
 def options(p):
@@ -177,7 +227,7 @@ def track(plan, cast):
         ev, last = [], -1
         for c in cues:
             n = c.get("sfx", c["do"])
-            if n and n not in ("idle", "talk") and c["at"] - last >= .3:
+            if n and n not in QUIET and c["at"] - last >= .3:
                 ev.append((c["at"], n))
                 last = c["at"]
         if i == 0:
@@ -279,7 +329,7 @@ def cmd_apply(a):
         code += mascot_js(plugins("mascot")[mid], {**options(p), **read(pp).get("mascot_options", {})}, "lead")
     if two:
         code += mascot_js(plugins("mascot")[two["mascot"]], options(two), "partner")
-    code += f"window.VS_STYLE = {js({'id': sid, **st.get('motion', {}), **{k: anim[k] for k in ('ease', 'dur') if k in anim}})};\n"
+    code += f"window.VS_STYLE = {js({'id': sid, **st.get('motion', {}), **{k: anim[k] for k in ('ease', 'dur') if k in anim}, **({'draw': st['draw']} if st.get('draw') else {})})};\n"
     code += f"window.VS_PROFILE = {js({'id': pid, **{k: p.get(k, '') for k in ('name', 'tagline')}, 'phrases': p.get('phrases', {}), 'partner': {k: two.get(k, '') for k in ('name', 'phrases')} if two else None})};\n"
     cast = [(p, script(p, plan) if mid != "none" else [])] + ([(two, script(two, plan, "partner"))] if two else [])
     if plan.get("cues"):
@@ -306,6 +356,8 @@ def cmd_apply(a):
         print(f"route: LumReels, guidance {os.path.realpath(os.path.join(LUM, sid.split(':', 1)[1] + '.md'))}")
     elif st.get("guide"):
         print("style guide: " + st["guide"])
+    if st.get("draw"):  # the style bible for drawn films (references/animation.md §2): paste it verbatim into the scene file
+        print("style draw: " + json.dumps(st["draw"], ensure_ascii=False))
     for k in ("music", "voice"):
         if p.get(k):
             print(f"{k}: {p[k]}")
@@ -355,7 +407,12 @@ def cmd_new(a):
         if a.partner:
             exists("mascot", a.partner)
             doc["partner"] = {"name": plugins("mascot")[a.partner]["name"], "mascot": a.partner, "sound": {"timbre": "robot"}}
-        shutil.copytree(src["dir"], dst)
+        # the copy keeps the SAME voices: it links them (tts.same_as) instead of copying the clips, so they can never drift apart
+        if doc.get("tts") and doc.get("mascot") == src.get("mascot"):
+            doc["tts"] = {"same_as": voice({**src, "role": "lead"}).get("_owner", src["id"] + "/lead")}
+        if doc.get("partner", {}).get("tts") and doc["partner"].get("mascot") == src.get("partner", {}).get("mascot"):
+            doc["partner"] = {**doc["partner"], "tts": {"same_as": voice(partner({**src, "_own": True})).get("_owner", src["id"] + "/partner")}}
+        shutil.copytree(src["dir"], dst, ignore=shutil.ignore_patterns("voices"))
         write(os.path.join(dst, "profile.json"), doc)
         cmd_image(argparse.Namespace(id=a.id, pose="wave", who="all", output=None))
     elif a.images:
@@ -383,7 +440,12 @@ def cmd_new(a):
 
 
 def cmd_check(a):
-    bad = 0
+    bad, voices = 0, {}
+    for pid, m in plugins("profile").items():  # who speaks with which voice, over ALL profiles (a conflict can involve one not asked about)
+        for c in filter(None, ({**m, "role": "lead"}, partner({**m, "_own": True}))):
+            t = voice(c)
+            if t:
+                voices.setdefault(c["mascot"], {}).setdefault(t["_owner"], []).append(f"{pid}/{c['role']}" + (" (own)" if (c.get("tts") or {}).get("own") else ""))
     for kind in KINDS:
         for pid, m in plugins(kind).items():
             if a.ids and pid not in a.ids:
@@ -402,7 +464,12 @@ def cmd_check(a):
                 for who in filter(None, (m, two)):
                     if who.get("sound", {}).get("timbre", "wood") not in sfx_kit.TIMBRES:
                         err.append(f"sound.timbre must be one of {', '.join(sfx_kit.TIMBRES)}")
-                    err += [f"{f} missing" for f in (*who.get("sfx", {}).values(), who.get("tts", {}).get("ref")) if f and not os.path.exists(os.path.join(m["dir"], f))]
+                    err += [f"{f} missing" for f in (*who.get("sfx", {}).values(), who.get("tts", {}).get("ref"), who.get("tts", {}).get("base")) if f and not os.path.exists(os.path.join(m["dir"], f))]
+                for c in filter(None, ({**m, "role": "lead"}, partner({**m, "_own": True}))):
+                    t = voice(c)
+                    cal = t.get("calibrated") or {}
+                    if cal.get("files") and cal["files"] != voice_files(t):
+                        err.append(f"{c['role']}: voice clip changed since tts.py calibrate {t['_owner'].split('/')[0]}; calibrate again")
                     err += [f"{k}: unknown pose {c['do']}" for k in ("intro", "outro") for c in who.get(k, []) if c["do"] not in STANDARD + ["enter", "exit"]]
                 if not os.path.exists(os.path.join(m["dir"], m.get("image", "avatar.png"))):
                     err.append(f"no picture yet: studio.py image {pid}")
@@ -411,6 +478,10 @@ def cmd_check(a):
                 css = os.path.join(m["dir"], "style.css")
                 body = text(css) if os.path.exists(css) else err.append("style.css missing") or ""
                 err += [f"{v} missing in style.css" for v in ("--vs-bg", "--vs-ink", "--vs-accent", ".vs-bg", ".vs-title", ".vs-text", ".vs-card", ".vs-caption") if v not in body]
+                dr = m.get("draw", {})
+                err += [f"draw.{k} must be one of {ok}" for k, ok in (("exposure", (1, 2, 3)), ("preset", ("editorial", "brush", "doodle", "lowpoly", "flat"))) if k in dr and dr[k] not in ok]
+                if len(dr.get("palette", [])) > 6:
+                    err.append("draw.palette: at most 6 colours + ink")
             elif m.get("type") == "images":
                 err += [f"image {f} missing" for f in m.get("images", {}).values() if not os.path.exists(os.path.join(m["dir"], f))]
                 if "idle" not in m.get("images", {}):
@@ -424,11 +495,21 @@ def cmd_check(a):
                 if re.search(r"Date\.now|Math\.random|requestAnimationFrame|setInterval|setTimeout", body):
                     err.append("rig uses a clock or Math.random: frames must depend on t only")
                 miss = [p for p in STANDARD if body and not re.search(rf"\b{p}\s*:", body)]
-                note = f"no {', '.join(miss)} (nearest pose is used)" if miss else "all 16 standard poses"
+                note = f"no {', '.join(miss)} (nearest pose is used)" if miss else f"all {len(STANDARD)} standard poses"
             else:
                 err.append('type must be "rig" or "images"')
             bad += bool(err)
             print(f"{'FAIL' if err else 'ok  '} {kind} {pid}  " + ("; ".join(err) or note))
+    for mid, owners in voices.items():
+        if a.ids and mid not in a.ids and not any(u.split("/")[0] in a.ids for us in owners.values() for u in us):
+            continue  # one mascot = one voice everywhere, unless a profile says on purpose that it is another character
+        shared = {o: users for o, users in owners.items() if not all(u.endswith("(own)") for u in users)}
+        if len(shared) > 1:
+            bad += 1
+            print(f"FAIL voice  mascot {mid} speaks with {len(shared)} different voices: " + "; ".join(f"{o} in {', '.join(u)}" for o, u in shared.items())
+                  + f". Point the others at one: \"tts\": {{\"same_as\": \"{next(iter(shared))}\"}} (or \"own\": true for a different character on the same rig)")
+        elif owners:
+            print(f"ok   voice  mascot {mid}: " + "; ".join(f"{o} ({', '.join(u)})" for o, u in owners.items()))
     sys.exit(1 if bad else 0)
 
 

@@ -4,5 +4,6 @@
  "type": "rig",
  "options": {
   "wear": []
- }
+ },
+ "voice": "zorva3d/lead"
 }

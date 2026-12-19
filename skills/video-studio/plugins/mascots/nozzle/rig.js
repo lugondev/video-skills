@@ -7,6 +7,7 @@
   // l/r = hand [x, y, degrees]; numbers blend, the rest switches
   const BASE = { lx:215, ly:640, la:20, rx:785, ry:640, ra:-20, rot:0, y:0, smile:1, open:0, w:1, gx:0, gy:0 };
   const mk = o => ({ ...BASE, lk:'fist', rk:'fist', eyes:'open', mark:null, loop:null, ...o });
+  const up = x => Math.max(0, x), hop = (l, a = .1, d = .55) => S(clamp((l - a) / d) * Math.PI);
   const POSES = {
     idle: mk({}),
     wave: mk({ rx:850, ry:330, ra:0, rk:'open', open:.8, loop: l => ({ ra: 24 * S(l * 10), rx: 22 * S(l * 10) }) }),
@@ -23,6 +24,19 @@
     sad: mk({ eyes:'sad', smile:-1, rot:6, y:45, ly:740, ry:740, gy:.7 }),
     angry: mk({ eyes:'angry', smile:-.8, loop: l => ({ rot: 1.5 * S(l * 34) }) }),
     shrug: mk({ lx:150, ly:560, la:-70, rx:850, ry:560, ra:70, lk:'open', rk:'open', smile:-.2, rot:-5, mark:'?' }),
+    // added 2026-12-19
+    nod: mk({ smile:.8, open:.15, gy:.2, loop: l => ({ y: 12 * up(S(l * 7)), gy: .45 * up(S(l * 7)), rot: 1.5 * up(S(l * 7)) }) }),
+    shakeHead: mk({ rx:830, ry:380, ra:0, rk:'point', smile:-.35, w:.7, loop: l => ({ gx: .75 * S(l * 11), rot: 3 * S(l * 11), ra: 16 * S(l * 11) }) }),
+    listen: mk({ smile:.5, rot:5, gx:.7, gy:-.1, ly:690, ry:690, loop: l => ({ y: 5 * up(S(l * 2.4)), rot: 1.5 * S(l * 1.2) }) }),
+    present: mk({ rx:905, ry:540, ra:72, rk:'open', open:.4, gx:.95, gy:-.1, lx:235, ly:660, loop: l => ({ ry: 10 * S(l * 3), ra: 6 * S(l * 3 - .4) }) }),
+    explain: mk({ lx:220, ly:540, la:-30, lk:'open', rx:780, ry:540, ra:30, rk:'open', open:.35, loop: l => ({ ly: 32 * S(l * 3.4), la: 10 * S(l * 3.4 - .5), ry: 32 * S(l * 3.4 + 1.7), ra: 10 * S(l * 3.4 + 1.2), rot: 1.5 * S(l * 1.7) }) }),
+    jump: mk({ lx:165, ly:300, la:-15, lk:'open', rx:835, ry:300, ra:15, rk:'open', eyes:'happy', open:.9, loop: l => ({ y: -190 * hop(l), ly: -30 * hop(l), ry: -30 * hop(l) }) }),
+    dance: mk({ lx:190, ly:420, la:-20, rx:810, ry:420, ra:20, eyes:'happy', open:.7, mark:'notes', loop: l => ({ y: -34 * Math.abs(S(l * 5)), rot: 9 * S(l * 5), ly: 70 * S(l * 5), ry: -70 * S(l * 5), la: 20 * S(l * 5), ra: 20 * S(l * 5) }) }),
+    scared: mk({ eyes:'wide', smile:-.6, open:.55, w:.45, lx:250, ly:400, la:-10, lk:'open', rx:750, ry:400, ra:10, rk:'open', gx:-.3, y:15, mark:'shiver', loop: l => ({ rot: 1.5 * S(l * 58), y: 3 * S(l * 47) }) }),
+    sleepy: mk({ eyes:'closed', smile:.2, open:.12, w:.5, rot:6, y:35, ly:750, ry:750, gy:.4, mark:'zzz', loop: l => ({ y: 8 * S(l * 1.25), rot: 1.5 * S(l * 1.25) }) }),
+    love: mk({ eyes:'heart', smile:1, open:.4, lx:400, ly:770, la:20, rx:600, ry:770, ra:-20, mark:'hearts', loop: l => ({ rot: 4 * S(l * 2.4), y: -8 * Math.abs(S(l * 2.4)) }) }),
+    facepalm: mk({ rx:600, ry:420, ra:-35, rk:'open', eyes:'sad', smile:-.6, open:.1, w:.6, rot:7, y:18, gy:.5, lx:250, ly:720, loop: l => ({ rot: 1.5 * S(l * 2.5), rx: 8 * S(l * 2.5) }) }),
+    bow: mk({ eyes:'happy', smile:.9, open:.2, y:70, rot:0, gy:.9, lx:420, ly:790, la:15, rx:580, ry:790, ra:-15 }),
     talk: mk({ rx:830, ry:560, ra:60, rk:'open', open:.35, loop: l => ({ ry: 34 * S(l * 3.1), ra: 12 * S(l * 3.1), rot: 2 * S(l * 2.3) }) }),
   };
   const NUM = Object.keys(BASE);
@@ -40,7 +54,9 @@
     let g = ''; const c = K.eyes, gx = q.gx * 16, gy = q.gy * 16;
     for (const [x, s] of [[410, -1], [590, 1]]) {
       const X = x + gx, Y = 430 + gy;
-      if (eyes === 'happy' || (eyes === 'wink' && s > 0)) g += P(`M${X - 36} ${Y + 14}Q${X} ${Y - 46} ${X + 36} ${Y + 14}`, 'none', 18, c);
+      if (eyes === 'closed') g += P(`M${X - 36} ${Y + 4}Q${X} ${Y + 30} ${X + 36} ${Y + 4}`, 'none', 16, c);
+      else if (eyes === 'heart') { const k = 1 + .08 * S(b * 3 + X); g += P(`M${X} ${n(Y + 44 * k)}C${n(X - 70 * k)} ${n(Y + 4)} ${n(X - 60 * k)} ${n(Y - 50 * k)} ${n(X - 18 * k)} ${n(Y - 48 * k)}C${n(X - 6)} ${n(Y - 47 * k)} ${X} ${n(Y - 36 * k)} ${X} ${n(Y - 28 * k)}C${X} ${n(Y - 36 * k)} ${n(X + 6)} ${n(Y - 47 * k)} ${n(X + 18 * k)} ${n(Y - 48 * k)}C${n(X + 60 * k)} ${n(Y - 50 * k)} ${n(X + 70 * k)} ${n(Y + 4)} ${X} ${n(Y + 44 * k)}Z`, '#ff5f7e', 0); }
+      else if (eyes === 'happy' || (eyes === 'wink' && s > 0)) g += P(`M${X - 36} ${Y + 14}Q${X} ${Y - 46} ${X + 36} ${Y + 14}`, 'none', 18, c);
       else { const h = (eyes === 'wide' ? 56 : 44) * (1 - b * .92), t = eyes === 'sad' ? s * 22 : eyes === 'angry' ? -s * 22 : 0;
         g += `<rect x="${X - 30}" y="${n(Y - h)}" width="60" height="${n(2 * h)}" rx="30" fill="${c}"/><circle cx="${X - 9}" cy="${n(Y - h * .4)}" r="${n(9 * (1 - b))}" fill="#fff"/>` + (t ? P(`M${X - 50} ${Y - 30 - t}L${X + 50} ${Y - 30 + t}L${X + 50} ${Y - 84}H${X - 50}Z`, '#14202b', 0) : ''); }
     }
@@ -51,6 +67,10 @@
     if (!k || s < .01) return '';
     if (k === '!' || k === '?') return `<text x="855" y="190" style="font-family:var(--vs-font-head,Arial,sans-serif)" font-weight="900" font-size="190" text-anchor="middle" fill="#ffd23f" stroke="${L}" stroke-width="16" paint-order="stroke" transform="translate(855 130) scale(${n(s)}) translate(-855 -130) rotate(${n(10 + 5 * S(l * 5))} 855 130)">${k}</text>`;
     if (k === 'spark') return [[180,250,46],[830,220,56],[110,330,28]].map(([x, y, r], i) => P(`M0 ${-r}Q8 -8 ${r} 0Q8 8 0 ${r}Q-8 8 ${-r} 0Q-8 -8 0 ${-r}Z`, '#ffd23f', 7, L, `transform="translate(${x} ${y}) scale(${n(s * (.8 + .25 * S(l * 5 + i * 2)))})"`)).join('');
+    if (k === 'zzz') return [0, .33, .66].map((p, i) => { const u = (l * .45 + p) % 1, a = (u < .8 ? Math.min(1, u * 6) : (1 - u) * 5) * s * (.6 + .22 * i); return a < .01 ? '' : `<text x="0" y="0" style="font-family:var(--vs-font-head,Arial,sans-serif)" font-weight="900" font-size="100" text-anchor="middle" fill="${K.eyes}" stroke="${L}" stroke-width="12" paint-order="stroke" transform="translate(${n(800 + u * 110 + 18 * S(u * 6))} ${n(170 - u * 200)}) scale(${n(a)}) rotate(-12)">z</text>`; }).join('');
+    if (k === 'hearts') return [[850,170,1,0],[950,60,.7,.4],[760,40,.55,.75]].map(([x, y, z, p]) => { const u = (l * .55 + p) % 1, a = s * z * (u < .75 ? 1 : (1 - u) * 4); return a < .01 ? '' : P('M0 30C-60 -6 -52 -60 -14 -58C-4 -57 0 -48 0 -40C0 -48 4 -57 14 -58C52 -60 60 -6 0 30Z', '#ff5f7e', 8, L, `stroke-linejoin="round" transform="translate(${n(x + 16 * S(u * 7 + p * 9))} ${n(y - u * 120)}) scale(${n(a)})"`); }).join('');
+    if (k === 'notes') return [[860,130,0],[980,10,.5],[740,0,.25]].map(([x, y, p], i) => { const u = (l * .6 + p) % 1, a = s * (u < .8 ? 1 : (1 - u) * 5); return a < .01 ? '' : `<g transform="translate(${n(x + 28 * S(u * 8 + i))} ${n(y - u * 110)}) scale(${n(a)}) rotate(${n(10 * S(l * 6 + i))})">` + P(i % 2 ? 'M-22 30V-50L38 -64V16' : 'M-10 30V-56Q22 -40 30 -16', 'none', 10, L) + `<ellipse cx="-38" cy="30" rx="24" ry="18" fill="${i % 2 ? K.eyes : K.accent}" stroke="${L}" stroke-width="8" transform="rotate(-20 -38 30)"/>` + (i % 2 ? `<ellipse cx="22" cy="16" rx="24" ry="18" fill="${K.eyes}" stroke="${L}" stroke-width="8" transform="rotate(-20 22 16)"/>` : '') + '</g>'; }).join('');
+    if (k === 'shiver') return [[200, -1], [800, 1]].map(([x, d]) => P(`M${x} 330q${d * 30} 30 0 60t0 60M${x + d * 40} 300q${d * 30} 30 0 60t0 60`, 'none', 8, L, `opacity="${n(s * (.55 + .45 * S(l * 30)))}"`)).join('');
     if (k === 'drip') return P(`M500 845q-40 30 0 55t0 50q-50 40 20 ${n(30 + 6 * S(l * 3))}`, 'none', 26) + P(`M500 845q-40 30 0 55t0 50q-50 40 20 ${n(30 + 6 * S(l * 3))}`, 'none', 13, K.accent);
     let g = ''; for (let i = 0; i < 40; i++) { const t = l - rnd(i) * .5; if (t < 0) continue; const x = 500 + (rnd(i + 50) - .5) * 1100 * (1 - Math.exp(-2 * t)), y = 400 - (700 + rnd(i + 9) * 600) * t + 900 * t * t; if (y < 1000) g += `<rect x="${n(x)}" y="${n(y)}" width="20" height="13" rx="3" fill="${[K.accent, '#ffd23f', K.eyes, '#7ddc6a'][i % 4]}" transform="rotate(${n(t * 300 + i * 40)} ${n(x)} ${n(y)})" opacity="${n(s)}"/>`; } return g;
   }

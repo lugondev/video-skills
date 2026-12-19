@@ -1,8 +1,8 @@
 # Ready-made pipelines
 
 `V` = vendor dir, `S` = this skill's scripts, `F` = `$V/kajisho5_ffmpeg-skill/scripts`, `H` = `$V/heygen-com_hyperframes/skills`. Each step names its
-owner; read that owner's SKILL.md before the step. Multi-engine pipelines (C, E, F, G, I, J) run inside a project
-(`project.py init`, stages and gates in `production.md`). Every pipeline ends with `finish.py` (SKILL.md section 3).
+owner; read that owner's SKILL.md before the step. Multi-engine pipelines (C, E, F, G, I, J, M, N) run inside a project
+(`project.py init`, stages and gates in `production.md`). Every pipeline ends with `finish.py` (SKILL.md §4).
 
 ## A. YouTube link → 3–5 Shorts with animated captions
 1. `bash $S/fetch.sh URL work/src --max 1080` (rights check first).
@@ -42,8 +42,20 @@ Alternative in one render: put `base.mp4` as a `<video>` clip in the HyperFrames
 
 ## F. "Make one like this video" (restyle a viral/reference video)
 1. Fetch the reference for analysis only (`fetch.sh`); never reuse its footage/music/logo.
-2. HyperFrames `reverse-any-video` (shot list, timings, look) → `style-sampling` → new film with the user's content.
-3. Web UI motion instead of a video → `motionclone capture/spec/verify`.
+2. rea-video breakdown (`references/reverse.md`): per shot filmed / AI / code, rhythm with frame numbers, packaging, sound (BPM, SFX on events), narrative line. You do the agent visual review.
+3. Brief from it: keep the narrative line and the rhythm, swap the content for the user's own case; map each shot to our route (`reverse.md` §From breakdown) → normal stages.
+4. Pure *look* of a code-made film → HyperFrames `reverse-any-video` + `style-sampling`. Web UI motion instead of a video → `motionclone capture/spec/verify`.
+
+## L. "Why did this video go viral?" (analysis only, no film)
+1. `fetch.sh` the video (rights: analysis only). rea-video `survey` → `decompose` → agent review with `story` (hook, highlights) and `narrative` per shot → `apply-review`.
+2. Answer from `VIDEO.md` + `timeline.md` + `rhythm.md` + `sound.md` using the lever table in `reverse.md` §Why it works: what was measured vs what you infer; views also depend on niche and account.
+3. Offer the remake route (pipeline F) only if the user wants one.
+
+## M. Narrated series episode (ZORVA LAB / Khóa 1001 style: mascots or narrator, explainer + CTA)
+1. `project.py init` → brief per `directing.md` §1: one sentence, flow (H explain-it, K argument, D side by side…), hook as a question, the payoff that adds something, a fixed CTA line for the series.
+2. `build/facts.json` (temperatures, settings, prices with their date; brand claims only when the user confirmed them) → `build/voice.json` written for the ear → `script_check.py P [--register talk]` → **user approves** the script.
+3. `tts.py script P` → `script_check.py P --audio` (loops, transcript) → storyboard from `voice.timing.json` (sizes, anchors, holds) → **user approves**.
+4. Film (HyperFrames + profile plugins + reusable scenes) → SFX ≤ 5, bed measured on the played segment → preview **WAIT** → render → `finish.py` → cover still + `caption.txt` + `pinned-comment.txt` → `handoff.py P`.
 
 ## G. 3D intro / logo sting
 three.js skills (fundamentals, materials, lighting, postprocessing, animation) inside a HyperFrames composition
@@ -55,7 +67,7 @@ Add sound: `find-audio.py search "riser" / "impact" / "logo sting"` (pipeline J)
 clips for social → pipeline A.
 
 ## I. Explainer with voiceover
-Script → TTS (`hyperframes tts`, or the user's own recording) → `transcribe` for word timings → HyperFrames
+Script per `directing.md` §2–4 (facts first, `script_check.py`) → TTS (`hyperframes tts`, or the user's own recording) → `transcribe` for word timings → HyperFrames
 `references/types/explainer.md` (or iart `explainer-video` / `whiteboard-animation` / `isometric-animation`) → captions → music bed + SFX (pipeline J) → render → check.
 
 ## J. Music bed + sound effects on an edit
@@ -69,3 +81,11 @@ Script → TTS (`hyperframes tts`, or the user's own recording) → `transcribe`
 5. `python3 $F/loudness.py build/mixed.mp4 -o build/final.mp4` (−14 LUFS for social) → `export.py --preset <platform>` → `check.py`.
    Inside a HyperFrames film, place the same files as `<audio>` clips instead (`$H/media-use/references/mixing.md`); ghost-editor reels mix their own SFX.
 
+## N. Hand-drawn animated short (storybook, brush + watercolour, mascot adventure, game-style short)
+1. `project.py init` → brief → `studio.py resolve/apply` (the style's `draw` block is the style bible) → beat sheet with end
+   states, camera, exposure, sound cue per row (`animation.md` §1–2) → **user approves**.
+2. Build: claude-animation (`animation.md` §9: copy the template, project W/H/fps) or a HyperFrames canvas composition
+   using the §7 helpers. Rigs: test sheet before the film.
+3. `sheet` at every end state → detail pass → `strip` around contacts → `verify` → render → **user approves the preview**.
+4. Sound: `cues.json` from the beat sheet (contact − 0.03 s) → `$CA/scripts/sound.mjs` (+ `music.mjs` / `ambient.mjs` bed,
+   or a `find-audio.py` bed) → `finish.py`.

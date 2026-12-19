@@ -33,21 +33,41 @@ AUD = (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aiff", ".aif")
 
 BRIEF = """# {name}
 
+Decisions before building: references/directing.md §1. Facts go in build/facts.json (§4).
+
 - Goal / audience:
 - Platform & format: {platform}, {w}x{h}, {fps} fps, {lufs} LUFS
 - Length target:
-- Message in one line:
-- Hook (first 2 s):
-- Tone / references:
+- One sentence the viewer repeats after watching:
+- Flow (directing.md §2) and the shape rejected, why:
+- Hook (first 2 s: moving picture + words; the film's question, not its answer):
+- Design read + dials (variance / motion / density, 1-10):
+- Visual language per claim (what is on screen when it is said, licence checked):
+- Reference video (rea-video breakdown, references/reverse.md):
 - Must show / must say:
 - Brand (colours, font, logo):
 - Music mood / SFX style:
-- Delivery: out/{name}-{platform}.mp4
+
+## Promo only (directing.md §7)
+- Objective + the one measure:
+- CTA, exact words:
+- Mandatories (logo, URL, legal):
+- Placement (feed ad: pain by 2 s, mark by 5 s | launch film):
+- Routes (2-3, one line + key frame each; chosen, rejected and why):
+
+## Deliverables
+- out/{name}-{platform}.mp4 (+ cutdowns / formats:)
+- cover, caption.txt, pinned-comment.txt (handoff.py)
 
 ## Approvals
-- [ ] Storyline / EDL approved
+- [ ] Brief approved
+- [ ] Script + facts approved (script_check.py PASS)
+- [ ] Storyline / storyboard / EDL approved
 - [ ] Preview approved
 - [ ] Final approved
+
+## Posted
+- link, visibility, date; numbers after 24 h / 7 days (For You share per video):
 """
 
 
@@ -148,8 +168,12 @@ def cmd_status(a):
     sfx = [f for f in os.listdir(os.path.join(d, "film", "assets", "sfx")) if f.endswith(AUD)]
     mus = [f for f in os.listdir(os.path.join(d, "film", "assets", "music")) if f.endswith(AUD)]
     outs = sorted(os.listdir(os.path.join(d, "out")))
+    b = lambda *x: os.path.join(d, "build", *x)
+    has_voice = os.path.exists(b("voice.json"))
     rows = [
-        ("brief", os.path.exists(os.path.join(d, "brief.md")), "fill brief.md, agree it with the user"),
+        ("brief", os.path.exists(os.path.join(d, "brief.md")), "fill brief.md, agree it with the user (directing.md §1)"),
+        ("facts", os.path.exists(b("facts.json")) or not has_voice, "numbers and claims in build/facts.json, sourced (directing.md §4)"),
+        ("script", not has_voice or os.path.exists(b("voice.timing.json")), "script_check.py, then tts.py script"),
         ("sources", n_src > 0, f"put footage in {src} (fetch.sh / user files)"),
         ("edl", len(e["shots"]) > 0, "write build/edl.json from transcript + probe (user approves)"),
         ("shots", e["shots"] and len(made) == len(e["shots"]), f"project.py shots  ({len(made)}/{len(e['shots'])})"),
@@ -157,6 +181,7 @@ def cmd_status(a):
         ("film", os.path.exists(os.path.join(d, "film", "index.html")), "HyperFrames composition in film/ (or project.py rough)"),
         ("out", bool(outs), "render → out/, then finish.py"),
         ("report", any(o.endswith("-report.md") for o in outs), "finish.py out/<file>.mp4"),
+        ("handoff", "caption.txt" in outs and any("cover" in o for o in outs), "cover + caption.txt + pinned-comment.txt, handoff.py"),
     ]
     for k, ok, nxt in rows:
         print(f"  {'ok  ' if ok else 'todo'} {k:<10} " + ("" if ok else nxt))

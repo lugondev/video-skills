@@ -62,15 +62,6 @@
   }
  ],
  "tts": {
-  "voice": "Minh Đức",
-  "ref": "voices/lead.wav",
-  "fx": "robot-clear",
-  "speed": 1,
-  "read": {
-   "Tegu": "Te Gu",
-   "Nozzle": "Nô Dồ",
-   "nozzle": "nô dồ"
-  },
-  "sample": "Nozzle đây. Tôi lo phần kiểm tra: đo trước, in sau. Số liệu đạt thì mới gọi là xong."
+  "same_as": "zorva3d/partner"
  }
 }

@@ -19,12 +19,15 @@ REPOS=(
   "lumtekvn/lumreels"                     # chữ → reel dọc theo 100+ mẫu phong cách (HyperFrames), font/giọng tiếng Việt
   "Vibha-Ramprakash/claude-video-effects" # 56 hiệu ứng talking-head (face track, chữ sau đầu, orbit, spotlight…)
   "artemnovitckii/claude-animation-skills" # 11 style hoạt hình reel: stick-figure, zach-3d, low-poly, voxel, kurzgesagt, map-route…
+  "buildwithhanif/claude-animation-skill" # hoạt hình vẽ tay 2D bằng code (node canvas): rig nhân vật, cọ/màu nước, hit-stop, SFX tổng hợp (luật đã chưng cất vào references/animation.md)
   "JDhruv14/line-art-animation"           # nhân vật & cảnh vẽ nét mực SVG/TS chuyển động, xuất video
   "Tejashmakwana/motionmaxxing"           # motion director + gate đo (look.py, lint.mjs) chống AI slop cho HyperFrames
   "diffusionstudio/lottie"                # tạo animation Lottie/Bodymovin JSON chuẩn Skia Skottie
   "heygen-com/skills"                     # HeyGen AI avatar, video agent & dịch/lồng tiếng video (cần HEYGEN_API_KEY)
   "vincentsch/explainroo"                 # explainer nhanh có giọng local Kokoro + word timing Whisper (không cần API key)
   "OpenMontageInc/OpenMontage"            # route chuyên biệt: AI video gen (Veo/Sora/Kling/Seedance/ComfyUI), stock montage, Blender 3D world
+  "JuneYaooo/rea-video"                   # mổ xẻ video tham khảo từng shot: quay thật / AI / code, vì sao hút, cách làm lại (VIDEO.md)
+  "howznguyen/shorts-kit"                 # short kể chuyện kiến thức (Remotion): SOUL rules, 20 flow, sổ fact, 160+ thẻ shot, bản đồ VN
   # 19 pack của iart-ai/motion-skills (mỗi pack là repo riêng)
   iart-ai/{tiktok,text-message,youtube,ecommerce,ad,explainer}-video-skills
   iart-ai/{data-animation,map-animation,web-animation,motion-design,kinetic-typography,freelance-motion,webgl-animation,manim,generative-illustration,javascript-animation,lower-thirds,b-roll,talking-head}-skills
