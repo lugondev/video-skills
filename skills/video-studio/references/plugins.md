@@ -146,3 +146,6 @@ A new profile: ask for the name, the picture(s), 1–2 colours and three words o
 Rigs get `options.motion` {energy, speed, bounce} and `options.colors`; image mascots use `energy` only.
 A rig's `seek(t)` depends on `t` only: no clock, no `Math.random`, no state from the previous frame. After drawing one, look at all 28 poses in the gallery next to the reference sheet.
 User plugins and prefs live outside the repo, so `update-repos.sh` and reinstalls never touch them.
+## Dashboard
+
+`studio.py ui [--open] [-o FILE] [--projects DIR]` writes `~/.config/video-studio/dashboard.html` (`scripts/dashboard.py`, template `plugins/dashboard.html`): every profile with its characters, voice (owner, linked or own, f0, factor, calibration, stale clip) and motion; mascots animated with all poses clickable; styles rendered with their own CSS; LumReels list; installed tools with the command to fix what is missing; SKILL.md §2 routes and the vendored repos (git commit, sub-skills); other skills on the machine; film projects (cover/sheet, length, render state) and the reference docs. Search box filters everything. It reads the machine when built: run it again after a change. It also rebuilds `gallery.html` when a plugin is newer.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cài video-studio vào ~/.claude/skills (symlink, gỡ bằng --uninstall).
 #   install.sh               chỉ video-studio (router; đọc các engine trong vendor/)
-#   install.sh --engines     thêm symlink các engine chính để gọi trực tiếp (/ffmpeg-skill, /hyperframes, /remotion-*, /ghost-editor, /shorts)
+#   install.sh --engines     thêm symlink các engine chính để gọi trực tiếp (/ffmpeg-skill, /hyperframes, /remotion-*, /ghost-editor, /shorts, /capcut-edit)
 #   install.sh --uninstall   gỡ mọi symlink do script này tạo
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"; V="$ROOT/vendor"; DEST="$HOME/.claude/skills"; mkdir -p "$DEST"
@@ -14,6 +14,7 @@ ENGINES=(
   "ffmpeg-skill:$V/kajisho5_ffmpeg-skill"
   "ghost-editor:$V/kurbaitaev_ghost-editor"
   "shorts:$V/AgriciDaniel_claude-shorts"
+  "capcut-edit:$V/renezander030_capcut-cli/skills/capcut-edit"
 )
 for d in "$V"/heygen-com_hyperframes/skills/*/ "$V"/remotion-dev_skills/skills/*/; do d="${d%/}"; ENGINES+=("$(basename "$d"):$d"); done
 if [ "${1:-}" = "--uninstall" ]; then

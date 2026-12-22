@@ -20,13 +20,15 @@ python3 -c 'import faster_whisper' 2>/dev/null && opt whisper "faster-whisper" |
 [ -n "${FREESOUND_API_KEY:-}" ] && opt freesound "key set" || opt freesound "no key — find-audio uses Openverse/Mixkit (free key: freesound.org/apiv2/apply)"
 [ -n "${JAMENDO_CLIENT_ID:-}" ] && opt jamendo "key set" || opt jamendo "no key — optional music source (devportal.jamendo.com)"
 t=$(python3 "$HERE/tts.py" doctor 2>/dev/null) && opt vieneu-tts "${t#ok }" || opt vieneu-tts "not installed — Vietnamese voice: python3 $HERE/tts.py install"
+command -v capcut >/dev/null && opt capcut "$(capcut --version) (CapCut drafts; capcut doctor -H)" || opt capcut "missing — only for CapCut drafts: npm install -g capcut-cli"
 [ -n "${HEYGEN_API_KEY:-}" ] && opt heygen "key set" || opt heygen "no key — only for heygen-skills (avatar/translate)"
 nvidia-smi >/dev/null 2>&1 && opt cuda "present" || opt cuda "no NVIDIA GPU — MotionClone (diffusion) will not run here"
 
 echo "== vendor ($V)"
-for r in kajisho5_ffmpeg-skill heygen-com_hyperframes remotion-dev_skills kurbaitaev_ghost-editor AgriciDaniel_claude-shorts CloudAI-X_threejs-skills iart-ai_motion-skills codename-zen_motionclone LPengYang_MotionClone zhuyansen_awesome-claude-video-skills greensock_gsap-skills Vincentwei1021_video-shotcraft lumtekvn_lumreels Vibha-Ramprakash_claude-video-effects artemnovitckii_claude-animation-skills JDhruv14_line-art-animation Tejashmakwana_motionmaxxing diffusionstudio_lottie heygen-com_skills vincentsch_explainroo OpenMontageInc_OpenMontage; do
+for r in kajisho5_ffmpeg-skill heygen-com_hyperframes remotion-dev_skills kurbaitaev_ghost-editor AgriciDaniel_claude-shorts CloudAI-X_threejs-skills iart-ai_motion-skills codename-zen_motionclone LPengYang_MotionClone zhuyansen_awesome-claude-video-skills greensock_gsap-skills Vincentwei1021_video-shotcraft lumtekvn_lumreels Vibha-Ramprakash_claude-video-effects artemnovitckii_claude-animation-skills JDhruv14_line-art-animation Tejashmakwana_motionmaxxing diffusionstudio_lottie heygen-com_skills vincentsch_explainroo OpenMontageInc_OpenMontage renezander030_capcut-cli lemomo-ai_lemo-opuscar; do
   if [ -d "$V/$r/.git" ]; then ok "${r%%_*}" "${r#*_} @ $(git -C "$V/$r" log -1 --format='%h %cs')"; else no "${r#*_}" "scripts/update-repos.sh (repo root)"; fi
 done
 [ -d "$V/lumtekvn_lumreels/node_modules/hyperframes" ] && opt lumreels "npm deps installed" || opt lumreels "deps missing — only for LumReels: (cd $V/lumtekvn_lumreels && npm install)"
+[ -d "$V/lemomo-ai_lemo-opuscar/node_modules/playwright-core" ] && opt opuscar "deps installed (fast render(t) renderer)" || opt opuscar "deps missing — only for Opuscar styles / fast render: LEMO_OPUSCAR_HOME=$V/lemomo-ai_lemo-opuscar sh $V/lemomo-ai_lemo-opuscar/plugin/skills/lemo-opuscar/scripts/setup.sh deps (~350 MB)"
 n=$(ls -d "$V"/iart-ai_*-skills 2>/dev/null | grep -vc "_motion-skills$"); [ "$n" -ge 19 ] && ok iart-packs "$n packs" || no iart-packs "scripts/update-repos.sh ($n/19 packs)"
 echo "== $miss missing"

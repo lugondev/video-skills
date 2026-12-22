@@ -1,6 +1,6 @@
 ---
 name: video-studio
-description: 'All-in-one video studio that routes every video job to the best open-source engine and directs it: edit real footage (FFmpeg), long video to Shorts, talking-head reels and face effects, videos made from code (HyperFrames, Remotion, GSAP, three.js, Lottie, LumReels styles, animation styles, maps), Vietnamese voiceover, royalty-free music and SFX, mascots and brand profiles, AI avatars and AI video, product promos from a real UI, and reverse-engineering any reference video (how it was made, is it AI, why it went viral, how to remake it). Includes rules for directing: story flow, script for TTS, fact checks, storyboard, footage and music choice, cover and caption. Use it for ANY request about a video, clip, reel, short, TikTok or YouTube link, captions, script, storyboard, thumbnail, music or SFX, or animation to MP4, even when no tool is named; also Vietnamese: làm video, cắt video, tải video, phụ đề, lồng tiếng, nhạc nền, kịch bản, ảnh bìa, phân tích video, vì sao viral, làm giống video này.'
+description: 'All-in-one video studio that routes every video job to the best open-source engine and directs it: edit real footage (FFmpeg), long video to Shorts, talking-head reels and face effects, videos made from code (HyperFrames, Remotion, GSAP, three.js, Lottie, LumReels styles, animation styles, maps), Vietnamese voiceover, royalty-free music and SFX, mascots and brand profiles, AI avatars and AI video, product promos from a real UI, and reverse-engineering any reference video (how it was made, is it AI, why it went viral, how to remake it). Includes rules for directing: story flow, script for TTS, fact checks, storyboard, footage and music choice, cover and caption. Use it for ANY request about a video, clip, reel, short, TikTok or YouTube link, CapCut or JianYing draft, captions, script, storyboard, thumbnail, music or SFX, or animation to MP4, even when no tool is named; also Vietnamese: làm video, cắt video, tải video, phụ đề, lồng tiếng, nhạc nền, kịch bản, ảnh bìa, phân tích video, vì sao viral, làm giống video này.'
 ---
 
 # video-studio
@@ -11,7 +11,8 @@ skill's references for directing, the project contract and the final checks.
 
 Paths: `V` = this skill's `vendor/` (resolve once: `V="$(cd <this dir>/vendor && pwd -P)"`), `S` = this skill's
 `scripts/`, `H` = `$V/heygen-com_hyperframes/skills`, `R` = `$V/remotion-dev_skills/skills`, `G` = `$V/greensock_gsap-skills/skills`,
-`SC` = `$V/Vincentwei1021_video-shotcraft`, `LR` = `$V/lumtekvn_lumreels`, `RV` = `$V/JuneYaooo_rea-video`, `SK` = `$V/howznguyen_shorts-kit`.
+`SC` = `$V/Vincentwei1021_video-shotcraft`, `LR` = `$V/lumtekvn_lumreels`, `RV` = `$V/JuneYaooo_rea-video`, `SK` = `$V/howznguyen_shorts-kit`,
+`OC` = `$V/lemomo-ai_lemo-opuscar`.
 `P` = a project folder `media/content/<name>`.
 
 Reply in the user's language; keep commands, flags and report labels in English.
@@ -30,13 +31,15 @@ say what, why, and the cost, and wait for an OK.
 | **Understand a video**: how was it made, is it AI, why did it go viral | `references/reverse.md` (rea-video); answer, no film |
 | **A film** (more than one engine, longer than ~20 s, voiced, or with a story: explainer, promo, ad, series episode, montage) | a **project** (§3): direct it with `references/directing.md`, build it with the engines of §2 |
 
+Overview of this computer for the user (profiles, mascots, styles, voices, tools, engines, skills, projects): `python3 $S/studio.py ui --open`.
 Character films (mascot, brand profile, style): `python3 $S/studio.py resolve [P]` before the storyline;
 `references/plugins.md` §Choosing (what was asked > the project > what is remembered for the user > the default, then ask once).
 
 ## 2. Route to an engine
 
 Details, setup and traps per engine: `references/engines.md` §Route notes. Unsure between HyperFrames and Remotion →
-HyperFrames, unless React/Remotion is named or already in the project.
+HyperFrames, unless React/Remotion is named or already in the project. Render too slow → `references/opuscar.md` §2 (measured:
+render less with snapshots and `--start/--end`, audio mixed outside the composition; HyperFrames itself is already the faster renderer).
 
 **Get and understand**
 | Need | Engine | Read |
@@ -51,6 +54,7 @@ HyperFrames, unless React/Remotion is named or already in the project.
 | Raw talking-head take → finished vertical reel | ghost-editor | `$V/kurbaitaev_ghost-editor/SKILL.md` |
 | Face-tracked / behind-the-head effects on a talking head | claude-video-effects | `$V/Vibha-Ramprakash_claude-video-effects/SKILL.md` |
 | Long video or podcast → several shorts with captions | claude-shorts | `$V/AgriciDaniel_claude-shorts/SKILL.md` |
+| Hand off as an **editable CapCut / JianYing draft**, or read/edit an existing CapCut project (captions, timing, speed, volume, long → shorts) | capcut-cli | `$V/renezander030_capcut-cli/skills/capcut-edit/SKILL.md`, engines §Route notes |
 
 **Make a film from nothing**
 | Need | Engine | Read |
@@ -60,6 +64,7 @@ HyperFrames, unless React/Remotion is named or already in the project.
 | Promo of the user's own web/app from its real UI | video-shotcraft | `$SC/SKILL.md` |
 | High-craft brand sting / launch film with measured gates | motionmaxxing | `$V/Tejashmakwana_motionmaxxing/SKILL.md` |
 | Text → reel in a named ready style (100+), one text in many styles | LumReels | `references/engines.md` §LumReels |
+| Film in one of 99 named crafted styles (watercolor, ukiyo-e, blueprint, teardown, satellite briefing, neon tubes…), | Lemo-Opuscar | `references/opuscar.md` |
 | Faceless reel in a signature animation style (stick-figure, low-poly, voxel, kurzgesagt…) | claude-animation-skills | engines §Route notes |
 | Hand-drawn 2D film: storybook, brush + watercolour, characters that act, action/game short, low-poly loop | claude-animation (node canvas) | `references/animation.md` §9 |
 | Knowledge short with real maps (Vietnam, globe, routes) or an illustrated world | shorts-kit | `$SK/AGENTS.md` |
@@ -79,6 +84,7 @@ HyperFrames, unless React/Remotion is named or already in the project.
 | Mix levels, EQ for the voice, SFX timing, choose a BPM/key, **generate music** | sound rules | `references/sound.md` (paid generation: ask first) |
 | Mascot, character profile, video style (choose, switch, create) | studio plugins | `references/plugins.md` |
 | Script, story flow, storyboard, footage/music choice, cover + caption | directing rules, `script_check.py`, `handoff.py` | `references/directing.md` |
+| Reusable script format "Thế là bạn…" (Nhưng… Thế là bạn… chain, lazy sidekick): phát minh, tự làm, sửa lỗi, tạo model, quy trình | format | `references/formats/the-la-ban.md` |
 | Characters that act, drawn detail, timing on twos, hit-stop, contact SFX (any engine) | animation craft | `references/animation.md` |
 | Prompt for a generated image or an AI-video first frame | prompt rules | `references/image-prompts.md` |
 | Prompt for an **AI video clip** (Seedance, Veo, Sora, Kling, Runway, LTX, Hunyuan, Grok) | prompt rules | `references/video-prompts.md` (paid: ask first) |

@@ -10,6 +10,7 @@
     studio.py image    PROFILE [--pose wave] [--who all|lead|partner] [-o FILE]    transparent PNG of the character (default: the profile's avatar.png)
     studio.py check    [ID ...]                           validate plugins
     studio.py gallery  [-o FILE]                          page to see and hear every profile, mascot, pose and style
+    studio.py ui       [-o FILE] [--open]                 dashboard of this computer: profiles, mascots, styles, voices, tools, engines, skills, projects
 
 PICK = [--profile ID|none] [--mascot ID|none] [--style ID]. --mascot / --style replace that part of the profile.
 Order, first hit wins: flag > project.json > remembered for this user > plugins/defaults.json.
@@ -608,6 +609,10 @@ def main():
     p.add_argument("-o", "--output")
     cmd("check", cmd_check).add_argument("ids", nargs="*")
     cmd("gallery", cmd_gallery).add_argument("-o", "--output")
+    p = cmd("ui", lambda a: __import__("dashboard").build(a))
+    p.add_argument("-o", "--output")
+    p.add_argument("--open", action="store_true", help="open it in the browser")
+    p.add_argument("--projects", help="folder of film projects (default: media/content above the skill)")
     a = ap.parse_args()
     a.fn(a)
 

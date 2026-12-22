@@ -70,6 +70,7 @@ Each has a file with beats, when to use, traps: `$SK/docs/flows/<letter>-*.md`.
 | M Change one word | a sentence in the viewer's head → the label is the fault → change it → limits | a technique viewers can apply |
 | O Reading a graph | a character feels it → name it → place it on ONE chart | a phenomenon on a curve (temperature vs strings) |
 | S Name the feeling | familiar scene → its name → why → origin | a feeling viewers lack a word for |
+| Chain of fixes | impossible fact → "Nhưng… Thế là bạn…" × 10–14 → one reversal → "Chúc mừng bạn, bạn đã … X" | how something was invented, built, fixed, designed or made (`formats/the-la-ban.md`) |
 
 Also in the folder: F crossing the border, G recurring deadline, I record changed, J what was lost, L news explainer,
 N talking to one person, P empty world late reveal, Q line and two clocks, R one moment then pull out, T old story new face.

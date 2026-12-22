@@ -65,7 +65,8 @@ def sentences(text):
         else:
             out.append(p)
     if len(out) > 1 and len(re.findall(r"\w+", out[-1])) < SHORT:
-        out[-2] += " " + out.pop()
+        last = out.pop()  # pop first: `out[-2] += out.pop()` indexes the shrunk list
+        out[-1] += " " + last
     return out
 
 

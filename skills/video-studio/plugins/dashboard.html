@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video Studio · trên máy này</title>
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#1d211e;--mute:#66706a;--line:#e1e0da;--ok:#2f8a4c;--okbg:#e5f3e9;--no:#b8432f;--nobg:#fbe9e5;--warn:#9a6b00;--warnbg:#fff3d6;--acc:#204a2e;--chip:#eef0ec}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+nav{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 14px;border-right:1px solid var(--line);background:#fbfbf9}
+nav h1{font-size:17px;margin:0 6px 2px}nav .sub{font-size:12px;color:var(--mute);margin:0 6px 16px}
+nav a{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;color:inherit;text-decoration:none}nav a:hover{background:var(--chip)}nav a.on{background:var(--acc);color:#fff}
+nav a b{font-weight:500;font-size:12px;opacity:.7}
+main{padding:22px 30px 80px;max-width:1500px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:10px 0 12px;z-index:5;border-bottom:1px solid var(--line);margin-bottom:8px}
+.top input{flex:1;min-width:220px;font:inherit;padding:9px 13px;border:1px solid #cfd2cb;border-radius:10px;background:#fff}
+.btn{font:inherit;font-size:13px;padding:8px 13px;border:1px solid #cfd2cb;border-radius:9px;background:#fff;color:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}.btn:hover{border-color:var(--acc)}
+section{padding-top:18px;scroll-margin-top:60px}section>h2{font-size:20px;margin:6px 0 4px}section>p.lead{color:var(--mute);margin:0 0 14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(var(--w,320px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:relative}
+.card h3{margin:0;font-size:16px}.mute{color:var(--mute)}.small{font-size:12.5px}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--chip);font-size:12px;margin:2px 4px 2px 0}
+.ok{background:var(--okbg);color:var(--ok)}.no{background:var(--nobg);color:var(--no)}.warn{background:var(--warnbg);color:var(--warn)}.acc{background:var(--acc);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}.stat b{display:block;font-size:28px;line-height:1.1}.stat span{color:var(--mute);font-size:13px}
+.prof{display:grid;grid-template-columns:150px 1fr;gap:16px}.prof img{width:150px;height:150px;object-fit:contain;background:var(--chip);border-radius:12px}
+.char{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:3px 10px;font-size:13px;margin-top:6px}.kv dt{color:var(--mute)}.kv dd{margin:0}
+.bar{display:inline-block;height:6px;border-radius:3px;background:var(--acc);vertical-align:middle;margin-right:6px}
+.stage{height:250px;background:linear-gradient(#f8f7f3,#eceae3);border-radius:12px;position:relative;overflow:hidden}.stage>div{position:absolute;inset:18px 10px 6px}
+.duo .stage>div:first-child{right:42%}.duo .stage>div+div{left:52%;top:40px}
+.poses{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}.poses button{font:inherit;font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer}.poses button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sframe{width:100%;aspect-ratio:1080/1350;overflow:hidden;border-radius:10px;position:relative;background:#ddd}.sframe iframe{position:absolute;left:0;top:0;width:1080px;height:1350px;border:0;transform-origin:0 0}
+.sw{display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid #0002;vertical-align:middle;margin-right:3px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}th{background:#f7f7f4;font-weight:600;font-size:12.5px;color:var(--mute)}tr:last-child td{border-bottom:0}
+td.g{font-weight:600;background:#fafaf7}code,.cmd{font:12.5px ui-monospace,Menlo,monospace;background:var(--chip);padding:1px 6px;border-radius:5px}
+.cmd{cursor:pointer;display:inline-block;margin:3px 4px 0 0}.cmd:hover{background:#dfe5dc}
+.proj img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:var(--chip);display:block;margin-bottom:10px}.proj .ph{width:100%;aspect-ratio:16/10;border-radius:10px;background:var(--chip);display:grid;place-items:center;color:var(--mute);margin-bottom:10px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--acc)}
+.hide{display:none!important}.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d211e;color:#fff;padding:9px 16px;border-radius:10px;opacity:0;transition:.2s;pointer-events:none}#toast.on{opacity:1}
+@media(max-width:900px){body{display:block}nav{position:static;height:auto}.prof{grid-template-columns:1fr}}
+</style></head><body>
+<nav><h1>🎬 Video Studio</h1><p class="sub" id="built"></p><div id="nav"></div></nav>
+<main>
+<div class="top"><input id="q" type="search" placeholder="Tìm profile, mascot, style, công cụ, engine, skill, project…" autofocus><a class="btn" id="gal" target="_blank">Mở gallery (thử mascot + style)</a><span class="cmd" data-c="python3 scripts/studio.py ui --open" title="bấm để copy">làm mới: studio.py ui</span></div>
+<div id="app"></div>
+</main><div id="toast"></div>
+<script>/*CODE*/</script>
+<script>
+const D=/*DATA*/null,$=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const chip=(t,c='')=>`<span class="chip ${c}">${E(t)}</span>`,cmd=c=>`<span class="cmd" data-c="${E(c)}" title="bấm để copy">${E(c)}</span>`;
+const S='python3 '+D.skill+'/scripts/';
+$('#built').textContent='đọc lúc '+D.built;$('#gal').href=D.gallery;
+const okT=D.tools.filter(t=>t.ok&&t.group!=='Khoá API').length,allT=D.tools.filter(t=>t.group!=='Khoá API').length;
+const poseN=D.mascots.reduce((a,m)=>Math.max(a,m.poses.length),0);
+const sections=[
+ ['tong-quan','Tổng quan',''],['profiles','Profile',D.profiles.length],['mascots','Mascot',D.mascots.length],['styles','Phong cách',D.styles.length+D.lumreels.length],
+ ['tools','Công cụ đã cài',okT+'/'+allT],['engines','Engine & skill trong video-studio',D.vendor.length],['skills','Skill khác trên máy',D.skills.length],['projects','Project phim',D.projects.length],['docs','Tài liệu',D.docs.length]];
+$('#nav').innerHTML=sections.map(([id,t,n])=>`<a href="#${id}" data-s="${id}">${t}<b>${n}</b></a>`).join('');
+let h='';
+// overview
+const me=D.prefs.me||{};
+h+=`<section id="tong-quan"><h2>Tổng quan</h2><p class="lead">Mọi thứ skill <b>video-studio</b> có trên máy này. Plugin tự làm nằm ở <code>${E(D.home)}/plugins</code>, plugin có sẵn ở <code>${E(D.skill)}/plugins</code>.</p><div class="stats">`
+ +[['profiles',D.profiles.length,'profile nhân vật'],['mascots',D.mascots.length,`mascot · ${poseN} động tác`],['styles',D.styles.length,`style + ${D.lumreels.length} LumReels`],['tools',okT+'/'+allT,'công cụ sẵn sàng'],['engines',D.vendor.length,'engine / repo skill'],['skills',D.skills.length,'skill khác'],['projects',D.projects.length,'project phim'],['docs',D.docs.length,'tài liệu']]
+  .map(([id,n,t])=>`<div class="stat" onclick="location.hash='${id}'"><b>${n}</b><span>${t}</span></div>`).join('')+`</div>
+ <div class="card" style="margin-top:14px"><b>Đang dùng mặc định</b><div class="kv"><dt>Của bạn (me)</dt><dd>${me.profile?chip('profile '+me.profile,'acc'):'—'} ${me.mascot?chip('mascot '+me.mascot):''} ${me.style?chip('style '+me.style):''}</dd>
+ <dt>Mặc định skill</dt><dd>${Object.entries(D.default).map(([k,v])=>chip(k+' '+v)).join('')}</dd>
+ <dt>Thứ tự chọn</dt><dd class="mute">yêu cầu trong lệnh › project.json › đã nhớ cho người dùng › mặc định</dd></dl></div></section>`;
+// profiles
+h+=`<section id="profiles"><h2>Profile đã cài</h2><p class="lead">Một profile = toàn bộ bản sắc nhân vật: tên, mascot, màu, chuyển động, âm thanh, câu cửa miệng, giọng nói.</p><div class="grid" style="--w:520px">`;
+for(const p of D.profiles){
+ const chars=p.chars.map(c=>{const v=c.voice,a=c.animation||{};
+  const vb=v?`<dt>Giọng</dt><dd>${v.linked?chip('dùng chung giọng '+v.owner,'warn'):chip('giọng gốc','ok')} ${E(v.base||'clip riêng')}${v.f0?` · ${v.f0} Hz`:''}${v.shift?` · ×${v.shift}`:''}${v.fx?` · ${E(v.fx)}`:''} · tốc độ ${v.speed}
+   ${v.date?`<br><span class="mute small">calibrate ${E(v.engine||'')} ${E(v.date)}</span>`:chip('chưa calibrate','warn')} ${v.stale?chip('clip đã đổi: calibrate lại','no'):''}${v.sample?`<br><audio controls preload="none" src="${E(v.sample)}" style="height:32px;margin-top:4px"></audio>`:''}</dd>`:`<dt>Giọng</dt><dd>${chip('chưa có giọng','no')}</dd>`;
+  return `<div class="char"><b>${E(c.name)}</b> ${chip(c.role==='lead'?'chính':'phụ')} <span class="mute">${E(c.mascot_name)} (${E(c.mascot)})</span><div class="small mute">${E(c.about)}</div><dl class="kv">${vb}
+   <dt>Chuyển động</dt><dd>${['energy','speed','bounce'].filter(k=>a[k]!=null).map(k=>`${k} <span class="bar" style="width:${Math.round(a[k]*30)}px"></span>${a[k]}`).join(' &nbsp; ')}</dd>
+   <dt>Âm thanh</dt><dd>${E((c.sound||{}).timbre||'')} ${E((c.sound||{}).note||'')}</dd>
+   <dt>Câu quen</dt><dd>${Object.values(c.phrases||{}).map(x=>chip(x.replace('{name}',c.name))).join('')}</dd></dl></div>`}).join('');
+ h+=`<div class="card" data-t="${E([p.id,p.title,p.tagline,p.about,p.style,...p.chars.map(c=>c.name+' '+c.mascot)].join(' '))}"><div class="prof"><div><img src="${p.image}" alt=""><div class="stage" style="height:0"></div></div><div>
+  <h3>${E(p.title)} ${p.default_for.map(u=>chip('mặc định: '+u,'acc')).join('')} ${p.user?chip('của bạn'):chip('có sẵn')}</h3><div class="mute">${E(p.tagline)} · <code>${E(p.id)}</code></div><div class="small" style="margin-top:4px">${E(p.about)}</div>
+  <dl class="kv"><dt>Style</dt><dd>${chip(p.style)}</dd>${p.music?`<dt>Nhạc</dt><dd class="small">${E(p.music)}</dd>`:''}${p.voice_text?`<dt>Lối nói</dt><dd class="small">${E(p.voice_text)}</dd>`:''}</dl>${chars}
+  <details><summary>Lệnh dùng profile này</summary>${cmd(S+'studio.py apply P --profile '+p.id)}${cmd(S+'studio.py prefer --profile '+p.id)}${cmd(S+'tts.py hear '+p.id)}${cmd(S+'studio.py image '+p.id)}</details></div></div></div>`;}
+h+=`</div></section>`;
+// mascots
+h+=`<section id="mascots"><h2>Mascot</h2><p class="lead">Bấm một động tác để xem. Cùng một mascot luôn nói một giọng (chủ giọng ghi bên dưới).</p><div class="grid" style="--w:360px">`;
+for(const m of D.mascots){h+=`<div class="card" data-t="${E([m.id,m.name,m.about,...m.poses].join(' '))}"><div class="stage"><div data-m="${E(m.id)}"></div></div><h3 style="margin-top:10px">${E(m.name)} <code>${E(m.id)}</code></h3>
+ <div class="small mute">${E(m.about)}</div><div class="small" style="margin-top:4px">${chip(m.type==='rig'?'rig vẽ bằng code':'ảnh theo động tác')} ${m.voice?chip('giọng: '+m.voice):chip('chưa gắn giọng','warn')} ${chip(m.poses.length+' động tác')}</div>
+ <div class="poses" data-for="${E(m.id)}">${m.poses.map(p=>`<button data-p="${p}">${p}</button>`).join('')}</div></div>`;}
+h+=`</div></section>`;
+// styles
+h+=`<section id="styles"><h2>Phong cách (style)</h2><p class="lead">Màu, font, khung chữ của phim. Mỗi ô là một khung 4:5 dựng bằng chính CSS của style.</p><div class="grid" style="--w:280px">`;
+for(const s of D.styles){const art=Object.values(s.art||{}).filter(x=>/^#/.test(x)).slice(0,8),pal=(s.draw||{}).palette||[];
+ h+=`<div class="card" data-t="${E([s.id,s.name,s.about,s.guide,...s.fonts].join(' '))}"><div class="sframe"><iframe loading="lazy" srcdoc="${E(s.doc)}"></iframe></div><h3 style="margin-top:10px">${E(s.name)} <code>${E(s.id)}</code></h3><div class="small mute">${E(s.about)}</div>
+ <div style="margin-top:6px">${[...art,...pal].map(c=>`<span class="sw" style="background:${E(c)}" title="${E(c)}"></span>`).join('')}</div><div class="small" style="margin-top:4px">${s.fonts.map(f=>chip(f)).join('')}</div>
+ ${s.guide?`<details><summary>Hướng dẫn thiết kế</summary><p class="small">${E(s.guide)}</p></details>`:''}<details><summary>Lệnh</summary>${cmd(S+'studio.py apply P --style '+s.id)}</details></div>`;}
+h+=`</div><div class="card" style="margin-top:14px" data-t="lumreels ${E(D.lumreels.join(' '))}"><b>LumReels: ${D.lumreels.length} phong cách reel có sẵn</b> <span class="mute small">dùng như <code>--style lumreels:&lt;id&gt;</code></span><details><summary>Xem danh sách</summary><div style="margin-top:6px">${D.lumreels.map(x=>chip(x)).join('')}</div></details></div></section>`;
+// tools
+h+=`<section id="tools"><h2>Công cụ đã cài</h2><p class="lead">Kiểm tra lúc dựng trang. Thiếu thì bấm lệnh để copy; đừng cài thứ tuyến phim không cần.</p><table><tr><th>Nhóm</th><th>Công cụ</th><th>Trạng thái</th><th>Dùng để</th></tr>`;
+let lastG='';for(const t of D.tools){h+=`<tr data-t="${E([t.group,t.name,t.why].join(' '))}"><td class="g">${t.group!==lastG?E(t.group):''}</td><td><b>${E(t.name)}</b></td><td>${t.ver==='chưa có'&&t.ok?chip('chưa có'):t.ok?chip('✓ '+(t.ver||'có'),'ok'):chip('chưa có','no')+' '+cmd(t.fix)}</td><td class="small">${E(t.why)}</td></tr>`;lastG=t.group;}
+h+=`</table></section>`;
+// engines
+h+=`<section id="engines"><h2>Engine & skill trong video-studio</h2><p class="lead">Việc gì dùng engine nào (từ SKILL.md §2), và các repo đã vendor kèm skill.</p><table><tr><th>Việc cần làm</th><th>Engine</th><th>Đọc</th></tr>`;
+lastG='';for(const r of D.routes){if(r.group!==lastG){h+=`<tr><td colspan="3" class="g">${E(r.group)}</td></tr>`;lastG=r.group;}h+=`<tr data-t="${E(r.need+' '+r.engine)}"><td>${E(r.need)}</td><td><b>${E(r.engine.replace(/`/g,''))}</b></td><td class="small">${E(r.read.replace(/`/g,''))}</td></tr>`;}
+h+=`</table><h3 style="margin:22px 0 10px">Repo đã vendor (${D.vendor.length})</h3><table><tr><th>Repo</th><th>Trạng thái</th><th>Làm gì</th></tr>`;
+for(const v of D.vendor){h+=`<tr data-t="${E([v.id,v.about,...v.skills].join(' '))}"><td><b>${E(v.name)}</b><div class="small mute">${E(v.owner)}</div></td>
+ <td style="white-space:nowrap">${v.git?chip('git '+v.git,'ok'):chip('chưa tải','no')}<br>${v.skills.length?chip(v.skills.length+' skill'):''}${v.npm?chip('npm ✓'):''}</td>
+ <td class="small"><div class="clamp">${E(v.about)}</div>${v.skills.length>1?`<details><summary>${v.skills.length} skill con</summary>${v.skills.map(s=>chip(s)).join('')}</details>`:''}</td></tr>`;}
+h+=`</table></section>`;
+// other skills
+h+=`<section id="skills"><h2>Skill khác trên máy</h2><p class="lead">Từ <code>~/.claude/skills</code> và <code>~/.config/opencode/skills</code>.</p><div class="grid" style="--w:300px">`;
+for(const s of D.skills){h+=`<div class="card" data-t="${E(s.name+' '+s.about+' '+s.where)}"><h3>${E(s.name)} ${s.name==='video-studio'?chip('skill này','acc'):''}</h3><div style="margin:4px 0">${chip(s.where)}</div><div class="small mute">${E(s.about)}</div></div>`;}
+h+=`</div></section>`;
+// projects
+h+=`<section id="projects"><h2>Project phim</h2><p class="lead">${D.projects_root?'Trong <code>'+E(D.projects_root)+'</code>, mới nhất trước.':'Không tìm thấy thư mục media/content.'}</p><div class="grid" style="--w:260px">`;
+for(const p of D.projects){h+=`<div class="card proj" data-t="${E([p.name,p.title,p.profile,p.mascot,p.style].join(' '))}">${p.pic?`<img loading="lazy" src="${E(p.pic)}" alt="">`:`<div class="ph">chưa có ảnh</div>`}<h3>${E(p.name)}</h3><div class="small mute">${E(p.title)}</div>
+ <div style="margin-top:6px">${p.aspect?chip(p.aspect):''}${p.duration?chip(p.duration.toFixed(1)+' s'):''}${p.profile?chip(p.profile):''}${p.engine?chip('giọng '+p.engine+' · '+p.lines+' câu'):''}${p.video?chip('đã render','ok'):chip('chưa render','warn')}${p.caption?chip('caption'):''}</div>
+ <div style="margin-top:8px">${p.video?`<a class="btn" href="${E(p.video)}" target="_blank">Xem video</a> `:''}<a class="btn" href="file://${E(p.dir)}" target="_blank">Thư mục</a></div></div>`;}
+h+=`</div></section>`;
+// docs
+h+=`<section id="docs"><h2>Tài liệu của skill</h2><table><tr><th>File</th><th>Nội dung</th><th>KB</th></tr>${D.docs.map(d=>`<tr data-t="${E(d.name+' '+d.title)}"><td><a href="file://${E(d.path)}" target="_blank"><code>${E(d.name)}</code></a></td><td>${E(d.title)}</td><td class="small">${d.kb}</td></tr>`).join('')}</table></section>`;
+$('#app').innerHTML=h;
+const fit=()=>document.querySelectorAll('.sframe').forEach(f=>f.firstChild.style.transform='scale('+f.clientWidth/1080+')');fit();addEventListener('resize',fit);
+// copy commands
+document.addEventListener('click',e=>{const c=e.target.closest('.cmd');if(!c)return;navigator.clipboard.writeText(c.dataset.c).then(()=>{const t=$('#toast');t.textContent='Đã copy: '+c.dataset.c;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600)})});
+// search
+$('#q').addEventListener('input',e=>{const q=e.target.value.toLowerCase().normalize('NFC');document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('hide',!!q&&!x.dataset.t.toLowerCase().normalize('NFC').includes(q)))});
+// nav highlight
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.s===e.target.id))}),{rootMargin:'-40% 0px -55% 0px'});document.querySelectorAll('section').forEach(s=>io.observe(s));
+// live mascots: one rig per card, only animated while on screen
+const live=[];
+for(const el of document.querySelectorAll('[data-m]')){const id=el.dataset.m,o={el,id,pose:'wave',t0:performance.now(),auto:true,vis:false};
+ o.play=p=>{o.pose=p;o.t0=performance.now();o.r=VideoMascot.mount(el,{mascot:id,autoSeek:false,cues:[{at:0,do:'idle'},{at:.05,do:p}]});el.closest('.card').querySelectorAll('.poses button').forEach(b=>b.classList.toggle('on',b.dataset.p===p))};
+ try{o.play('wave')}catch(err){el.textContent=err.message}live.push(o);new IntersectionObserver(es=>o.vis=es[0].isIntersecting).observe(el);}
+document.addEventListener('click',e=>{const b=e.target.closest('.poses button');if(!b)return;const o=live.find(x=>x.id===b.parentNode.dataset.for);o.auto=false;o.play(b.dataset.p)});
+(function tick(now){for(const o of live){if(!o.vis||!o.r)continue;let t=(now-o.t0)/1000;if(o.auto&&t>3.2){const ps=D.mascots.find(m=>m.id===o.id).poses;o.play(ps[(ps.indexOf(o.pose)+1)%ps.length]);t=0}o.r.seek(o.auto?t:Math.min(t,600))}requestAnimationFrame(tick)})(performance.now());
+</script></body></html>

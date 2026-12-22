@@ -28,6 +28,7 @@ REPOS=(
   "OpenMontageInc/OpenMontage"            # route chuyên biệt: AI video gen (Veo/Sora/Kling/Seedance/ComfyUI), stock montage, Blender 3D world
   "JuneYaooo/rea-video"                   # mổ xẻ video tham khảo từng shot: quay thật / AI / code, vì sao hút, cách làm lại (VIDEO.md)
   "howznguyen/shorts-kit"                 # short kể chuyện kiến thức (Remotion): SOUL rules, 20 flow, sổ fact, 160+ thẻ shot, bản đồ VN
+  "renezander030/capcut-cli"              # capcut-cli: tạo/sửa draft CapCut/JianYing (track vẫn sửa được trong app), skill capcut-edit
   # 19 pack của iart-ai/motion-skills (mỗi pack là repo riêng)
   iart-ai/{tiktok,text-message,youtube,ecommerce,ad,explainer}-video-skills
   iart-ai/{data-animation,map-animation,web-animation,motion-design,kinetic-typography,freelance-motion,webgl-animation,manim,generative-illustration,javascript-animation,lower-thirds,b-roll,talking-head}-skills
@@ -46,9 +47,27 @@ for r in "${REPOS[@]}"; do
   fi
   [ -d "$d/.git" ] && echo "  @ $(git -C "$d" log -1 --format='%h %cs')"
 done
+# Lemo-Opuscar: ~200 MB trên GitHub → clone thưa (blobless + sparse) như setup.sh của chính nó: bỏ demo/, gallery,
+# ảnh README, poster; giữ guide, core/ (renderer nhanh), mọi STYLE.md. Deps (npm + .venv) chỉ đồng bộ khi đã cài.
+OC="$VENDOR/lemomo-ai_lemo-opuscar"
+oc_sparse() { git -C "$OC" sparse-checkout set --no-cone '/*' '!/styles/*/demo/' '!/styleboard/' '!/docs/readme/' '!/docs/cover.jpg' '!/styles/*/poster.jpg' \
+  $(git -C "$OC" sparse-checkout list 2>/dev/null | grep -E '^/styles/[^/*]+/(demo/|poster\.jpg)$' || true); }   # giữ demo đã thêm bằng setup.sh demo <slug>
+if [ -d "$OC/.git" ]; then
+  echo "↻ update lemomo-ai/lemo-opuscar (sparse)"
+  if [ -n "$(git -C "$OC" status --porcelain)" ]; then echo "  ! có thay đổi cục bộ, bỏ qua: lemo-opuscar"
+  elif git -C "$OC" fetch --depth 1 -q origin main; then git -C "$OC" reset -q --hard FETCH_HEAD && oc_sparse
+  else echo "  ! fetch lỗi: lemo-opuscar"; fi
+else
+  echo "⬇ clone  lemomo-ai/lemo-opuscar (sparse)"
+  git clone --depth 1 -q --filter=blob:none --sparse --branch main https://github.com/lemomo-ai/lemo-opuscar.git "$OC" && oc_sparse || echo "  ! clone lỗi: lemo-opuscar"
+fi
+[ -d "$OC/.git" ] && echo "  @ $(git -C "$OC" log -1 --format='%h %cs')"
+if [ -d "$OC/node_modules" ]; then echo "↻ deps lemo-opuscar"; LEMO_OPUSCAR_HOME="$OC" sh "$OC/plugin/skills/lemo-opuscar/scripts/setup.sh" deps >/dev/null || echo "  ! deps lỗi: lemo-opuscar"; fi
 # LumReels: đã cài deps thì đồng bộ lại theo package-lock (npm ci không sửa lockfile → vendor vẫn sạch)
 LR="$VENDOR/lumtekvn_lumreels"
 if [ -d "$LR/node_modules" ]; then echo "↻ npm ci lumreels"; (cd "$LR" && npm ci --no-audit --no-fund --loglevel=error) || echo "  ! npm ci lỗi: lumreels"; fi
+# capcut-cli: đã cài global (npm) thì nâng lên bản mới nhất
+if command -v capcut >/dev/null && npm ls -g capcut-cli >/dev/null 2>&1; then echo "↻ npm capcut-cli"; npm install -g capcut-cli@latest --no-audit --no-fund --loglevel=error || echo "  ! npm lỗi: capcut-cli"; fi
 # yt-dlp: cài/cập nhật binary (không cần source)
 if command -v brew >/dev/null; then
   export HOMEBREW_NO_INSTALL_CLEANUP=1

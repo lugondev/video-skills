@@ -89,3 +89,8 @@ Script per `directing.md` §2–4 (facts first, `script_check.py`) → TTS (`hyp
 3. `sheet` at every end state → detail pass → `strip` around contacts → `verify` → render → **user approves the preview**.
 4. Sound: `cues.json` from the beat sheet (contact − 0.03 s) → `$CA/scripts/sound.mjs` (+ `music.mjs` / `ambient.mjs` bed,
    or a `find-audio.py` bed) → `finish.py`.
+
+## O. "Thế là bạn…" episode (phát minh, tự làm, sửa lỗi, tạo model, quy trình)
+1. Pick the variant and subject with `formats/the-la-ban.md` §1 and §5; draft the chain as a bare list of problem → fix before any wording; mark the reversal.
+2. Pipeline M from step 1: brief with flow "Chain of fixes" and the variant, `facts.json` for every number, `voice.json` per the format §6 → `script_check.py P --register talk` + the format's §8 checklist → **user approves**.
+3. Storyboard one shot per loop (problem frame → fix builds in), the result visibly growing or healing; sidekick = the profile's mascot (Tegu for ZORVA) → film, SFX, finish as in M.
