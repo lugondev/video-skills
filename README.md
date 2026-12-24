@@ -27,6 +27,7 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | Luật đạo diễn | chưng cất từ shorts-kit, video-shotcraft, OpenMontage, rea-video, image-studio, imagine, claude-animation | `references/directing.md` (kịch bản, flow, storyboard, chọn ảnh/footage/nhạc, bìa + caption), `references/animation.md` (nhân vật diễn, chi tiết nét vẽ, nhịp on twos, hit-stop, SFX theo va chạm), `references/image-prompts.md`, `scripts/script_check.py`, `scripts/handoff.py` |
 | Lemo-Opuscar | [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) (clone thưa ~32 MB) | 99 phong cách phim làm bằng code (màu nước, phù thế hội, bản vẽ kỹ thuật, tháo rời sản phẩm, ảnh vệ tinh…) + bộ công cụ render(t)/still/contact sheet/mux; đã đo: renderer của nó chậm hơn HyperFrames 2–3× trên máy này, nên dùng vì phong cách, không vì tốc độ (đã chưng cất vào `references/opuscar.md`; docs CC BY-NC: được dùng làm phim của mình, kể cả thương mại, không chép vào repo) |
 | capcut-cli | [renezander030/capcut-cli](https://github.com/renezander030/capcut-cli) (`npm install -g capcut-cli`) | Tạo/sửa project CapCut/JianYing từ terminal: phụ đề, timing, speed, volume, fade, cắt dài → shorts; mở lại trong CapCut mọi track vẫn sửa được (skill `capcut-edit`) |
+| seek2mp4 | [TongDucThanhNam/seek2mp4](https://github.com/TongDucThanhNam/seek2mp4) (npm, cài bằng `scripts/fast_render.py --install`) | Render phim HyperFrames nhanh hơn ~2 lần trên Apple Silicon, có motion blur thật; script tự chặn phim không hợp và xuất ảnh so với HyperFrames (`references/fast-render.md`) |
 | three.js skills | [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills) | 3D, shader, hậu kỳ |
 | Motion skills | [iart-ai/motion-skills](https://github.com/iart-ai/motion-skills) + 19 pack | 56 skill motion graphics theo định dạng |
 | motionclone | [codename-zen/motionclone](https://github.com/codename-zen/motionclone) | Đo & tái tạo chuyển động web |
@@ -63,6 +64,7 @@ skills/video-studio/
   scripts/studio.py          chọn profile / mascot / style cho từng video, nhớ theo người yêu cầu, trang xem thử, tạo plugin mới
   scripts/mouth.py           file giọng nói → khẩu hình mascot (mọi ngôn ngữ, có tiếng Việt)
   scripts/tts.py             cài & chạy giọng đọc tiếng Việt ngay trên máy: Qwen3-TTS Vi (rõ hơn, chậm hơn) hoặc VieNeu-TTS v3 Turbo (nhanh, 25 giọng); clone giọng
+  scripts/videos.py          danh sách video của profile theo chủ đề: việc tiếp theo, trạng thái, thêm ý tưởng (studio.py videos)
   scripts/sfx_kit.py         tổng hợp bộ âm thanh riêng cho từng profile (không vướng bản quyền)
   plugins/art/iso.js         28 minh hoạ động theo nét vẽ zorva3d.com
   plugins/                   profile (zorva3d: Tegu + Nozzle theo branding zorva3d.com; tegu-maker, nozzle-lab), mascot (tegu, nozzle) và style (zorva, zorva-dark, maker-paper, clean-dark, pop-color) có sẵn

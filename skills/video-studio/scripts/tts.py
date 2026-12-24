@@ -40,11 +40,23 @@ import subprocess
 import sys
 
 import studio
-import voice_metrics as vm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("VIDEO_STUDIO_TTS") or os.path.expanduser("~/.local/share/video-studio/tts")
 PY = os.path.join(ROOT, "venv", "Scripts" if os.name == "nt" else "bin", "python")
+try:
+    import voice_metrics as vm
+except ModuleNotFoundError as e:
+    # This python has no numpy: run again with the voice venv's python, or, before the first install, a temporary one from uv.
+    if e.name != "numpy" or os.environ.get("VS_TTS_RERUN"):
+        raise
+    os.environ["VS_TTS_RERUN"] = "1"
+    ready = os.path.exists(PY) and subprocess.run([PY, "-c", "import numpy"], capture_output=True).returncode == 0
+    uv = shutil.which("uv")
+    if not ready and not uv:
+        sys.exit("needs numpy, or uv to fetch it: brew install uv")
+    cmd = [PY] if ready else [uv, "run", "--no-project", "--python", "3.12", "--with", "numpy==2.5.5", "python"]
+    sys.exit(subprocess.run([*cmd, os.path.abspath(__file__), *sys.argv[1:]]).returncode)
 CONF = os.path.join(ROOT, "config.json")
 CLONES = os.path.join(ROOT, "voices")
 HOME_OUT = os.path.join(studio.HOME, "voices")
@@ -305,7 +317,7 @@ def speaker(who, p, line=None, pace=1.0, eng="qwen"):
     out["label"] = out["id"]
     if line.get("voice") or not t:
         return out
-    out["fx"] = t.get("fx", "")
+    out["fx"] = line["fx"] if "fx" in line else t.get("fx", "")  # "fx": "" on a line = this film without the robot effect
     if out["fx"] not in ("",) and out["fx"] not in FX:
         sys.exit(f"no voice effect '{out['fx']}' — have: {', '.join(FX)}")
     cal = t.get("calibrated") or {}

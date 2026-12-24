@@ -130,8 +130,7 @@
    "speed": 1,
    "read": {
     "Tegu": "Te Gu",
-    "Nozzle": "Nô Dồ",
-    "nozzle": "nô dồ"
+    "Nozzle": "Nô Dồ"
    },
    "sample": "Nozzle đây. Tôi lo phần kiểm tra: đo trước, in sau. Số liệu đạt thì mới gọi là xong.",
    "f0": 190.5,
@@ -174,8 +173,7 @@
   "speed": 1.05,
   "read": {
    "Tegu": "Te Gu",
-   "Nozzle": "Nô Dồ",
-   "nozzle": "nô dồ"
+   "Nozzle": "Nô Dồ"
   },
   "sample": "Chào bạn, mình là Tegu! Mình thích thử, hỏng thì sửa, rồi in lại. Cùng làm thật nhé!",
   "pitch": 0.91,

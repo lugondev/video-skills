@@ -38,8 +38,8 @@ Character films (mascot, brand profile, style): `python3 $S/studio.py resolve [P
 ## 2. Route to an engine
 
 Details, setup and traps per engine: `references/engines.md` §Route notes. Unsure between HyperFrames and Remotion →
-HyperFrames, unless React/Remotion is named or already in the project. Render too slow → `references/opuscar.md` §2 (measured:
-render less with snapshots and `--start/--end`, audio mixed outside the composition; HyperFrames itself is already the faster renderer).
+HyperFrames, unless React/Remotion is named or already in the project. Render too slow → render less (snapshots, `--start/--end`), then
+`$S/fast_render.py` (`references/fast-render.md`: seek2mp4, about 2x faster than `hyperframes render` on Apple Silicon for one-file films without `<video>`).
 
 **Get and understand**
 | Need | Engine | Read |
@@ -83,8 +83,10 @@ render less with snapshots and `--start/--end`, audio mixed outside the composit
 | Royalty-free music bed and SFX, timed SFX track | `find-audio.py`, `sfx-track.py` | `references/audio-sources.md` |
 | Mix levels, EQ for the voice, SFX timing, choose a BPM/key, **generate music** | sound rules | `references/sound.md` (paid generation: ask first) |
 | Mascot, character profile, video style (choose, switch, create) | studio plugins | `references/plugins.md` |
+| What to film next, a brand's topics and ideas, "làm video tiếp theo" | `studio.py videos` | `references/plugins.md` §Video list |
 | Script, story flow, storyboard, footage/music choice, cover + caption | directing rules, `script_check.py`, `handoff.py` | `references/directing.md` |
 | Reusable script format "Thế là bạn…" (Nhưng… Thế là bạn… chain, lazy sidekick): phát minh, tự làm, sửa lỗi, tạo model, quy trình | format | `references/formats/the-la-ban.md` |
+| Picture style "Zero-G Dive": floating product, exploded view, camera flies inside, no hands, no mascot (3D, Blender) | format | `references/formats/zero-g-dive.md` |
 | Characters that act, drawn detail, timing on twos, hit-stop, contact SFX (any engine) | animation craft | `references/animation.md` |
 | Prompt for a generated image or an AI-video first frame | prompt rules | `references/image-prompts.md` |
 | Prompt for an **AI video clip** (Seedance, Veo, Sora, Kling, Runway, LTX, Hunyuan, Grok) | prompt rules | `references/video-prompts.md` (paid: ask first) |

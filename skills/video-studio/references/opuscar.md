@@ -20,6 +20,8 @@ no demo sources, posters or gallery). When this page is not enough, open the sou
 
 ## 2. Render speed: measured, not assumed
 
+Opuscar against HyperFrames only. A faster last step for HyperFrames films is in `fast-render.md`.
+
 Measured on this Mac (8 cores, 16 GB, ffmpeg 9.1) on 2026-12-21, 1080×1920 at 30 fps:
 
 | Test | Opuscar `video.mjs` | HyperFrames `render` |

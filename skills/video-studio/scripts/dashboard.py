@@ -18,6 +18,7 @@ import sys
 import time
 
 import studio
+import videos
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.realpath(os.path.join(HERE, ".."))
@@ -187,7 +188,7 @@ def profiles(prefs):
             chars.append({"role": c["role"], "name": c.get("name"), "about": c.get("about", ""), "mascot": c.get("mascot"), "mascot_name": ms.get(c.get("mascot"), {}).get("name", ""),
                           "options": studio.options(c), "animation": c.get("animation", {}), "sound": c.get("sound", {}), "phrases": c.get("phrases", {}), "voice": voice_card(c)})
         out.append({"id": pid, "title": p.get("title") or p.get("name"), "tagline": p.get("tagline", ""), "about": p.get("about", ""), "style": p.get("style"),
-                    "colors": p.get("colors", {}), "music": p.get("music", ""), "voice_text": p.get("voice", ""), "user": p["user"], "image": avatar(p), "chars": chars,
+                    "colors": p.get("colors", {}), "topics": videos.load(p)["topics"], "music": p.get("music", ""), "voice_text": p.get("voice", ""), "user": p["user"], "image": avatar(p), "chars": chars,
                     "default_for": [u for u, v in prefs.items() if v.get("profile") == pid]})
     return out
 

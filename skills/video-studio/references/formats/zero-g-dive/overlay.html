@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Vẽ một đằng, đo một nẻo</title>
+<link rel="stylesheet" href="assets/plugins/plugins.css">
+<style>
+html,body{margin:0;background:#101115}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:#101115}
+#bg{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}
+#shade{position:absolute;left:0;top:0;width:1080px;height:620px;background:linear-gradient(rgba(16,17,21,.62),rgba(16,17,21,0))}
+.name{position:absolute;left:0;right:0;top:264px;text-align:center;font:900 124px/1.05 var(--vs-font-head);letter-spacing:-.03em;color:var(--vs-card);text-shadow:0 4px 26px rgba(16,17,21,.55);opacity:0}
+.chip{position:absolute;opacity:0;white-space:nowrap;background:var(--vs-ink);color:var(--vs-card);font:700 58px/1 var(--vs-font-body);padding:22px 34px;border-radius:20px;box-shadow:0 10px 34px rgba(16,17,21,.35)}
+.chip.lime{background:var(--vs-lime);color:var(--vs-ink)}
+.chip small{font:500 36px/1 var(--vs-font-data);opacity:.82;margin-right:16px}
+.mid{left:50%}
+#cap{box-shadow:0 0 0 2px rgba(255,255,255,.10);position:absolute;left:0;right:0;top:1290px;margin:0 auto;width:fit-content;max-width:860px;box-sizing:border-box;text-align:center;background:var(--vs-ink);color:var(--vs-card);font:700 58px/1.28 var(--vs-font-body);padding:20px 38px;border-radius:22px;text-wrap:balance}
+.step{position:absolute;left:90px;width:900px;box-sizing:border-box;opacity:0;display:flex;align-items:center;gap:26px;background:rgba(16,17,21,.9);color:var(--vs-card);border-radius:22px;padding:20px 28px;font:700 50px/1.15 var(--vs-font-body)}
+.step i{flex:none;width:66px;height:66px;border-radius:50%;background:var(--vs-lime);color:var(--vs-ink);font:900 42px/66px var(--vs-font-head);font-style:normal;text-align:center}
+.tag{position:absolute;opacity:0;font:900 74px/1 var(--vs-font-head);letter-spacing:-.02em;color:var(--vs-card);text-shadow:0 4px 22px rgba(16,17,21,.8)}
+#eq{position:absolute;left:0;right:0;top:300px;text-align:center;opacity:0;color:var(--vs-card);font:900 104px/1.1 var(--vs-font-head);letter-spacing:-.03em;text-shadow:0 4px 22px rgba(16,17,21,.8);white-space:nowrap}
+#eq em{font-style:normal;color:var(--vs-lime)}
+#cap em{font-style:normal;color:var(--vs-lime)}
+#src{position:absolute;left:0;right:0;top:1486px;margin:0 auto;width:fit-content;box-sizing:border-box;padding:10px 24px;border-radius:14px;background:rgba(16,17,21,.72);text-align:center;font:500 30px/1.35 var(--vs-font-body);color:var(--vs-card);opacity:0}
+#logo{position:absolute;left:300px;top:1330px;width:480px;height:110px;opacity:0}
+</style></head><body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="54.1" data-fps="30" data-width="1080" data-height="1920">
+<video id="bg" src="assets/shots/dive.mp4" data-start="0" data-duration="54.1" data-track-index="0" muted playsinline></video>
+<div id="shade"></div>
+<div id="a1" class="name">100 mm</div><div id="a2" class="name" style="color:var(--vs-lime)">99,4 mm</div>
+<div id="a3" class="chip lime" style="left:680px;top:900px">0,6 mm</div>
+<div id="p1" class="chip" style="left:400px;top:560px">Lỗ</div><div id="p2" class="chip" style="left:330px;top:860px">Thân</div><div id="p3" class="chip" style="left:90px;top:1080px">Đáy</div>
+<div id="n1" class="name">Chân voi</div>
+<div id="s1" class="step" style="top:262px"><i>1</i>Hạ nhiệt bàn</div><div id="s2" class="step" style="top:384px"><i>2</i>Độ cao lớp đầu</div><div id="s3" class="step" style="top:506px"><i>3</i>Elephant foot compensation</div>
+<div id="d1" class="chip mid" style="top:300px">Cạnh 50 mm hụt 0,3</div><div id="d2" class="chip mid lime" style="top:426px">Cạnh 100 mm hụt 0,6</div>
+<div id="eq">99,4 ÷ 100 = <em>99,4%</em></div>
+<div id="e2" class="chip mid lime" style="top:460px"><small>Shrinkage</small>99,4%</div>
+<div id="n2" class="name">Đùn dư</div><div id="f1" class="chip mid lime" style="top:418px">Cân chỉnh flow</div>
+<div id="n3" class="name">Lỗ bị chật</div><div id="h1" class="chip mid lime" style="top:418px">X-Y hole compensation</div>
+<div id="cap"></div>
+<div id="src"></div>
+<div id="logo" class="vs-logo on-dark"></div>
+<audio id="a-voice" src="assets/audio/voice.wav" data-start="0" data-duration="54.1" data-volume="1" data-track-index="5"></audio>
+<audio id="a-bed" src="assets/music/bed.wav" data-start="0" data-duration="54.1" data-volume="1" data-track-index="6"></audio>
+<audio id="a-fx" src="assets/audio/fx.wav" data-start="0" data-duration="54.1" data-volume="1" data-track-index="7"></audio>
+</div>
+<script src="captions.js"></script><script src="gsap.min.js"></script>
+<script>
+const tl=gsap.timeline({paused:true}),$=(i)=>document.getElementById(i);
+const pop=(id,a,b)=>{tl.fromTo("#"+id,{opacity:0,y:34,scale:.86},{opacity:1,y:0,scale:1,duration:.32,ease:"back.out(1.7)"},a);tl.to("#"+id,{opacity:0,duration:.14,ease:"power1.in"},b-.14)};
+document.querySelectorAll(".mid").forEach(e=>{gsap.set(e,{xPercent:-50})});
+[["a1",1.5,4.55],["a2",4.7,6.1],["a3",6.75,8.3],["p1",9.7,12.75],["p2",9.95,12.75],["p3",10.2,12.75],["n1",15.55,18.15],["s1",18.4,23.35],["s2",19.65,23.35],["s3",21.4,23.35],["d1",25.15,29.35],["d2",25.85,29.35],["eq",30.2,35.45],["e2",33.7,35.45],["n2",37.75,40.2],["f1",39.1,40.2],["n3",43.6,46.1],["h1",45.0,46.1]].forEach(a=>pop(...a));
+const SRC=[[2.7,8.25,"Ví dụ theo mức co trung bình 0,64% của ABS<br>Weiser và cs., ĐH Binghamton, 2021"],[14.6,23.2,"Minh hoạ, độ loe được phóng to"],[26.9,35.4,"Minh hoạ, độ co được phóng to"],[36.6,40.1,"Minh hoạ, độ dư được phóng to"],[41.8,45.9,"Minh hoạ, độ chật được phóng to"]];
+SRC.forEach(([a,b])=>{tl.to("#src",{opacity:1,duration:.25},a);tl.to("#src",{opacity:0,duration:.14},b-.14)});
+tl.fromTo("#logo",{opacity:0,y:30},{opacity:1,y:0,duration:.45,ease:"power3.out"},51.35);
+const cap=$("cap");let cur=-2,sc=-2;const caption=(t)=>{let i=FILM_CAPS.findIndex(c=>t>=c[0]-.02&&t<c[1]);if(i<0){const j=FILM_CAPS.findIndex((c,k)=>t>=c[1]&&FILM_CAPS[k+1]&&t<FILM_CAPS[k+1][0]);if(j>=0)i=j}
+ if(i!==cur){cur=i;cap.innerHTML=i<0?"":FILM_CAPS[i][2];cap.style.visibility=i<0?"hidden":"visible"}
+ const k=SRC.findIndex(s=>t>=s[0]-.05&&t<=s[1]+.05);if(k!==sc){sc=k;$("src").innerHTML=k<0?"":SRC[k][2]}};
+const clock={t:0};tl.to(clock,{t:54.1,duration:54.1,ease:"none",onUpdate:()=>caption(tl.time())},0);
+window.addEventListener("hf-seek",(e)=>caption(e.detail.time));caption(0);
+window.__timelines=window.__timelines||{};window.__timelines["main"]=tl;
+</script></body></html>

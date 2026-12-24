@@ -28,6 +28,8 @@ All three are plugins and switch without touching the film.
 
 | `partner` | an optional second character: `name`, `mascot`, `mascot_options`, `animation`, `sound`, `sfx`, `phrases`, `intro`, `outro` of its own. `mascot_options.look` (−1…1) turns the eyes, so the two face each other |
 
+| `videos.json` (own file next to it) | the profile's video list, see §Video list |
+
 Keep a profile recognisable: the same intro, outro, phrases, colours and sounds in every video. Change `cues`, not the profile, for one film.
 
 ## Choosing
@@ -146,6 +148,24 @@ A new profile: ask for the name, the picture(s), 1–2 colours and three words o
 Rigs get `options.motion` {energy, speed, bounce} and `options.colors`; image mascots use `energy` only.
 A rig's `seek(t)` depends on `t` only: no clock, no `Math.random`, no state from the previous frame. After drawing one, look at all 28 poses in the gallery next to the reference sheet.
 User plugins and prefs live outside the repo, so `update-repos.sh` and reinstalls never touch them.
+
+## Video list
+
+`videos.json` in the profile's active folder (the user's own profile wins over the built-in one, so ZORVA's list is `~/.config/video-studio/plugins/profiles/zorva3d/videos.json`, outside the repo; keep one copy): topics > videos, made one by one. A video has `id`, `title`, `questions` (the user's own wording and numbers), `flow` (`directing.md` §2), `say` (the one sentence), `show` (the picture or test), `status` (idea > script > making > done > posted), `first` (make early), `project`, `link`, `note`.
+
+```bash
+python3 $S/studio.py videos zorva3d                     # progress per topic + the next five
+python3 $S/studio.py videos zorva3d next [--topic filament]
+python3 $S/studio.py videos zorva3d show giau-seam
+python3 $S/studio.py videos zorva3d set giau-seam --status making --project zorva-giau-seam
+python3 $S/studio.py videos zorva3d add ID --topic thiet-ke --title "…" --say "…" --show "…"
+```
+
+- "Làm video tiếp theo" → `next`; "làm video <id>" → `show`. It fills the brief's one sentence, flow and visual language; the stages and approvals of SKILL.md §3 stay.
+- `say` and `show` are drafts, not facts: every claim goes through `build/facts.json`, and is corrected here with `set` when it proves wrong.
+- Keep it current yourself: `script` when the script is being written, `making` + `--project` after `project.py init`, `done` after `handoff.py` PASS, `posted` + `--link` when the user says it is up.
+- New ideas from the user: into a fitting topic with `add`; same question as an existing video → add it to that video's `questions`.
+
 ## Dashboard
 
-`studio.py ui [--open] [-o FILE] [--projects DIR]` writes `~/.config/video-studio/dashboard.html` (`scripts/dashboard.py`, template `plugins/dashboard.html`): every profile with its characters, voice (owner, linked or own, f0, factor, calibration, stale clip) and motion; mascots animated with all poses clickable; styles rendered with their own CSS; LumReels list; installed tools with the command to fix what is missing; SKILL.md §2 routes and the vendored repos (git commit, sub-skills); other skills on the machine; film projects (cover/sheet, length, render state) and the reference docs. Search box filters everything. It reads the machine when built: run it again after a change. It also rebuilds `gallery.html` when a plugin is newer.
+`studio.py ui [--open] [-o FILE] [--projects DIR]` writes `~/.config/video-studio/dashboard.html` (`scripts/dashboard.py`, template `plugins/dashboard.html`): every profile with its characters, voice (owner, linked or own, f0, factor, calibration, stale clip) and motion; the video lists, filtered by status; mascots animated with all poses clickable; styles rendered with their own CSS; LumReels list; installed tools with the command to fix what is missing; SKILL.md §2 routes and the vendored repos (git commit, sub-skills); other skills on the machine; film projects (cover/sheet, length, render state) and the reference docs. Search box filters everything. It reads the machine when built: run it again after a change. It also rebuilds `gallery.html` when a plugin is newer.

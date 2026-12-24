@@ -10,7 +10,8 @@
     studio.py image    PROFILE [--pose wave] [--who all|lead|partner] [-o FILE]    transparent PNG of the character (default: the profile's avatar.png)
     studio.py check    [ID ...]                           validate plugins
     studio.py gallery  [-o FILE]                          page to see and hear every profile, mascot, pose and style
-    studio.py ui       [-o FILE] [--open]                 dashboard of this computer: profiles, mascots, styles, voices, tools, engines, skills, projects
+    studio.py videos   [PROFILE] [list|show|next|set|add] the profile's video list: topics, ideas, progress (videos.py)
+    studio.py ui       [-o FILE] [--open]                 dashboard of this computer: profiles, video lists, mascots, styles, voices, tools, engines, skills, projects
 
 PICK = [--profile ID|none] [--mascot ID|none] [--style ID]. --mascot / --style replace that part of the profile.
 Order, first hit wins: flag > project.json > remembered for this user > plugins/defaults.json.
@@ -413,7 +414,7 @@ def cmd_new(a):
             doc["tts"] = {"same_as": voice({**src, "role": "lead"}).get("_owner", src["id"] + "/lead")}
         if doc.get("partner", {}).get("tts") and doc["partner"].get("mascot") == src.get("partner", {}).get("mascot"):
             doc["partner"] = {**doc["partner"], "tts": {"same_as": voice(partner({**src, "_own": True})).get("_owner", src["id"] + "/partner")}}
-        shutil.copytree(src["dir"], dst, ignore=shutil.ignore_patterns("voices"))
+        shutil.copytree(src["dir"], dst, ignore=shutil.ignore_patterns("voices", "videos.json"))
         write(os.path.join(dst, "profile.json"), doc)
         cmd_image(argparse.Namespace(id=a.id, pose="wave", who="all", output=None))
     elif a.images:
@@ -474,6 +475,8 @@ def cmd_check(a):
                     err += [f"{k}: unknown pose {c['do']}" for k in ("intro", "outro") for c in who.get(k, []) if c["do"] not in STANDARD + ["enter", "exit"]]
                 if not os.path.exists(os.path.join(m["dir"], m.get("image", "avatar.png"))):
                     err.append(f"no picture yet: studio.py image {pid}")
+                vids = __import__("videos")
+                err += vids.problems(vids.load(m))
                 note = " & ".join(w["mascot"] for w in (m, two) if w.get("mascot")) + f" + {m.get('style')}"
             elif kind == "style":
                 css = os.path.join(m["dir"], "style.css")
@@ -609,6 +612,16 @@ def main():
     p.add_argument("-o", "--output")
     cmd("check", cmd_check).add_argument("ids", nargs="*")
     cmd("gallery", cmd_gallery).add_argument("-o", "--output")
+    vids = __import__("videos")
+    p = cmd("videos", vids.run, epilog=vids.__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("args", nargs="*", metavar="[PROFILE] [ACTION] [ID]")
+    p.add_argument("--topic")
+    p.add_argument("--topic-title", help="add: makes the topic when it does not exist")
+    p.add_argument("--status", choices=vids.STATUS)
+    p.add_argument("--first", choices=["yes", "no"], help="mark it as one of the first to make")
+    for k in vids.FIELDS:
+        if k != "status":
+            p.add_argument("--" + k)
     p = cmd("ui", lambda a: __import__("dashboard").build(a))
     p.add_argument("-o", "--output")
     p.add_argument("--open", action="store_true", help="open it in the browser")
