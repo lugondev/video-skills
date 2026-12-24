@@ -35,6 +35,8 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | Nhạc & SFX miễn phí bản quyền | [Openverse](https://openverse.org), [Mixkit](https://mixkit.co), thư viện ghost-editor/HyperFrames, tuỳ chọn [Freesound](https://freesound.org)/[Jamendo](https://jamendo.com) | Tìm & tải nhạc nền, hiệu ứng âm thanh kèm giấy phép + CREDITS.md |
 | Danh mục | [zhuyansen/awesome-claude-video-skills](https://github.com/zhuyansen/awesome-claude-video-skills) | 600+ repo video skill đã chấm điểm |
 
+Skill **`zorva-content`**: gửi nội dung ZORVA 3D (dự án video xong gồm phim + bìa + caption, bài viết, ảnh, video, file) lên Telegram qua @zorva3d_bot.
+
 ## Cấu trúc
 
 ```
@@ -73,6 +75,9 @@ skills/video-studio/
   scripts/sfx-track.py       ghép nhiều SFX đúng giây thành 1 track cho audio.py --effects
   scripts/catalog.sh         sinh catalog.md
   vendor -> ../../vendor
+skills/zorva-content/
+  SKILL.md                   các bước gửi, quy tắc hỏi trước khi gửi, cài đặt
+  scripts/tg.py              check / post (cả dự án video) / send (chữ, file); tự nén video trên 50 MB, không gửi trùng
 vendor/                      các repo nguồn (shallow clone, không sửa tay) — git ignore
 media/sources/               video nguồn (tải về / quay) — git ignore, fetch.sh lưu vào đây
 media/content/               nội dung: kịch bản, asset, bản dựng, video xuất — git ignore
@@ -101,6 +106,13 @@ Dự án nhiều engine (ví dụ video unbox/sinh nhật có tiêu đề, nhạ
 python3 skills/video-studio/scripts/project.py init ten-du-an --aspect 9:16 --fps 30
 python3 skills/video-studio/scripts/project.py status media/content/ten-du-an   # việc đã xong / việc tiếp theo
 python3 skills/video-studio/scripts/finish.py media/content/ten-du-an/out/ten-du-an-reels.mp4
+```
+
+Gửi lên Telegram (cần `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` trong `~/.config/zorva-content/telegram.env`, quyền 600, không để trong repo):
+
+```bash
+python3 skills/zorva-content/scripts/tg.py check                                   # kiểm tra bot và quyền đăng, không gửi gì
+python3 skills/zorva-content/scripts/tg.py post media/content/ten-du-an --dry-run  # xem trước; bỏ --dry-run để gửi thật
 ```
 
 Trong Claude Code: “tải video này rồi cắt thành 3 shorts có phụ đề”, “làm video launch 20s cho app X”, “thêm lower third vào clip.mp4”… — `video-studio` sẽ chọn engine.
