@@ -55,6 +55,21 @@ Pitch 1.3–1.55 = small and lively, 0.85–0.95 = big and calm; keep two charac
 
 `tts.py clone "Giọng shop" ref.wav` (3–8 s, one person, quiet room), then use that name as a voice. Only the user's own voice or one they have permission for; ask when it is not clear. Never a public figure. Clones stay in `~/.local/share/video-studio/tts/voices` and survive `uninstall`.
 
+A film spoken by a clone (2026-12-26): **one clone for the whole film**. Mixing clones made for different moods jumped 6 semitones between lines and the user heard it as uneven. Lines are now pulled to the pitch of the clone's own clip (`clone_f0`); before, they had no target. Lines more than about 1.5 st off: `--redo N,M --takes 10` (spread 5.0 -> 2.2 st).
+
+### A tuned voice (2026-12-27): the closest and most natural clone so far
+
+`voices/NAME.npz` (`speaker_emb` + `codes`) with `voices/NAME.json` (`{"takes": 8, "rate": 4.2}`; rate = the person's own syllables a second, pauses included). Use NAME like any voice; the film then runs on VieNeu by itself and Qwen is refused. The worker speaks each line `takes` times and keeps the best (right words, likeness, pace, no drawn-out last syllable), then the line is sped up to `rate` if needed. About 3x the length of the voice on an M3 Max, plus whisper.
+
+- Why: one person's clone was heard as flat with Qwen (likeness 0.92-0.94, real against real 0.995) and choppy with a plain VieNeu clone. Tuned: 0.985, accepted by ear.
+- The recording decides. Read-aloud sentences (3.1-3.3 syllables/s) gave a halting voice; **a story told freely** (4.1) fixed it. Ask for about 1 min, told not read, slips allowed. Average `speaker_emb` over 5-6 clean cuts, take `codes` from one fluent 5-8 s cut, no denoise (denoise dropped likeness to 0.89).
+- Write whole paragraphs (one line = one breath of story, under about 12 s), not one sentence per line. A "words differ" WARN is often only a number or PLA/PETG written differently by whisper: read the transcript before `--redo`.
+- Joins (2026-12-27): the voice carries its room noise (about -38 dB), so silence between lines was heard as a hitch, and some takes end with a stray burst after the last word. `tidy` cuts the burst and `room_tone` fills the gaps, by themselves, when every line of the film uses a tuned voice.
+- First words (2026-12-27): heard as distorted. Two changes: a tuned voice is never limited (peak 0.8, so about -20 LUFS; `finish.py` sets the film's loudness; do not run loudnorm on a listening file), and every line is spoken after a lead-in sentence (`LEAD`, cut off again; `"lead": ""` in voice.json or NAME.json turns it off).
+- Breath (2026-12-27): heard as running out of breath. Measured: the second half of a paragraph faded 7-9 dB (the person's own recording: about 2) and one phrase ran 3.6 s without a pause (own: about 1, longest 2.3). Now takes are scored with `vm.breathless`, `steady` lifts the weak stretches by up to 5 dB, and `read` gets a comma wherever a phrase would run over about 2 s.
+- Tongue-tied (2026-12-27): `rate` counts pauses, so adding breathing places squeezed the words to 5.8-6.3 syllables a second inside the phrases (the person: 4.8-5.3). Set `"art": 4.9` in NAME.json (syllables a second without pauses): takes are chosen near it, the stretch stays within 0.88-1.06, and takes are also scored on how clearly whisper hears the words.
+- Likeness scores do not measure feeling: the user listens before a film is built.
+
 ## One character, one voice (from line to line and from film to film)
 
 Each line is a separate generation. Two traps, both measured on 2026-12-16/17:

@@ -57,6 +57,8 @@ except ModuleNotFoundError as e:
         sys.exit("needs numpy, or uv to fetch it: brew install uv")
     cmd = [PY] if ready else [uv, "run", "--no-project", "--python", "3.12", "--with", "numpy==2.5.5", "python"]
     sys.exit(subprocess.run([*cmd, os.path.abspath(__file__), *sys.argv[1:]]).returncode)
+import numpy as np  # noqa: E402  (after the re-run above)
+
 CONF = os.path.join(ROOT, "config.json")
 CLONES = os.path.join(ROOT, "voices")
 HOME_OUT = os.path.join(studio.HOME, "voices")
@@ -83,6 +85,8 @@ SHORT = 4          # lines under 4 syllables ("Chính xác!", "Đúng rồi!") r
                    # +4..+6 st with any punctuation, lower case or a lead-in sentence), and a speaker embedding of <1 s is noise:
                    # they are neither retaken nor flagged
 MAX_TEMPO = 0.12   # a line's speaking rate may be changed by at most 12 %
+LEAD = "Đúng rồi đó."  # spoken before every line of a tuned voice and cut off again: the model's first sounds come out rough (2026-12-27)
+PEAK = .8          # a tuned voice is never limited: the first word of a line is the loudest and the limiter bent it
 VOICE_LUFS = -17   # the finished voice track; every line first gets the same active speech level
 CACHE_V = "v3"
 # Pitch is NEVER moved line by line: asetrate moves the timbre with the pitch, so a different shift per line makes each
@@ -109,8 +113,9 @@ def need():
 def work(jobs=(), conf=None, offline=True, names=False, quiet=False, refs=None):
     """Run the worker once for all jobs; returns (results, voices, load seconds)."""
     conf = conf or need()
-    mine = [os.path.splitext(f)[0] for f in sorted(os.listdir(CLONES)) if f.endswith(".wav")] if os.path.isdir(CLONES) else []
-    clones = {**{n: {"wav": os.path.join(CLONES, n + ".wav"), "denoise": True} for n in mine}, **(refs or {})}
+    files = sorted(os.listdir(CLONES)) if os.path.isdir(CLONES) else []
+    mine = [os.path.splitext(f)[0] for f in files if f.endswith((".wav", ".npz"))]
+    clones = {**{n: {"npz": tuned(n)["npz"]} if tuned(n) else {"wav": os.path.join(CLONES, n + ".wav"), "denoise": True} for n in mine}, **(refs or {})}
     p = subprocess.Popen([PY, os.path.join(HERE, "tts_worker.py")], env=env(offline), text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=None if not offline else subprocess.PIPE)
     p.stdin.write(json.dumps({"precision": conf["precision"], "threads": conf["threads"], "clones": clones, "jobs": list(jobs), "list": names}))
@@ -127,17 +132,32 @@ def work(jobs=(), conf=None, offline=True, names=False, quiet=False, refs=None):
         else:
             done.append(r)
             if not quiet:
-                print(f"  {r['i'] + 1}/{len(jobs)}  {r['audio']:.1f} s of voice in {r['took']:.1f} s", flush=True)
+                off = r.get("wrong")
+                print(f"  {r['i'] + 1}/{len(jobs)}  {r['audio']:.1f} s of voice in {r['took']:.1f} s"
+                      + (f", best of {r['takes']} takes" if r.get("takes") else "")
+                      + (f"   WARN {off:.0%} of the words differ in the transcript (numbers count as different): listen, or --redo" if off and off > .12 else ""), flush=True)
     err = p.stderr.read() if p.stderr else ""
     if p.wait() or len(done) != len(jobs):
         sys.exit("TTS failed: " + (err.strip()[-900:] or "see the messages above"))
     return done, voices + [[f"{n} — giọng của bạn (clone)", n] for n in mine], load
 
 
+def tuned(name):
+    """A tuned voice (NAME.npz in CLONES: timbre + manner of speaking, VieNeu only) with its settings from NAME.json:
+    "takes" per line and "rate", the person's own pace in syllables a second, pauses included. None for any other voice."""
+    p = os.path.join(CLONES, str(name) + ".npz")
+    return {"takes": 8, "rate": None, "art": None, "lead": LEAD, **(studio.read(p[:-4] + ".json", {}) or {}), "npz": p} if os.path.exists(p) else None
+
+
 def engine(a=None, plan=None, dir_=None, cast=None):
     """Asked now > the film's voice.json > what the film was spoken with before > the engine the characters' voices
     were calibrated on (a character sounds like itself only there) > the default."""
     e = getattr(a, "engine", None) or (plan or {}).get("engine")
+    own = next((v for v in [getattr(a, "voice", None), *(ln.get("voice") for ln in (plan or {}).get("lines", []))] if v and tuned(v)), None)
+    if own:
+        if e == "qwen":
+            sys.exit(f"the voice \"{own}\" is made for VieNeu: leave out --engine / \"engine\", or use vieneu")
+        return "vieneu"
     if not e and dir_:
         old = studio.read(os.path.join(dir_, "build", "voice.timing.json"), {})
         e = old and old.get("engine", "vieneu")
@@ -150,6 +170,12 @@ def engine(a=None, plan=None, dir_=None, cast=None):
     return e
 
 
+def clone_f0(name):
+    """Pitch (Hz) of a cloned voice's own clip: every line is pulled to it, or takes wander 5-7 semitones apart."""
+    p = os.path.join(CLONES, str(name) + ".wav")
+    return vm.f0(vm.load(p)) if os.path.exists(p) else None
+
+
 def speak(jobs, conf=None, refs=None, quiet=False, eng="vieneu"):
     """jobs: [{"text","voice","out","seed"?}]; refs: {voice id: {"wav","text"}} for clips that live in a profile."""
     if eng == "vieneu":
@@ -160,7 +186,7 @@ def speak(jobs, conf=None, refs=None, quiet=False, eng="vieneu"):
         mine = os.path.join(CLONES, v + ".wav")
         if os.path.exists(mine):
             txt = mine[:-4] + ".txt"
-            clips[v] = {"wav": mine, "text": open(txt, encoding="utf-8").read().strip() if os.path.exists(txt) else None}
+            clips[v] = {"wav": mine, "text": open(txt, encoding="utf-8").read().strip() if os.path.exists(txt) else None, "f0": clone_f0(v)}
         else:
             clips[v] = {"wav": os.path.join(QWEN, "refs", v + ".wav"), "text": REF_TEXT}
             if not os.path.exists(clips[v]["wav"]):
@@ -313,7 +339,7 @@ def speaker(who, p, line=None, pace=1.0, eng="qwen"):
     t, line = studio.voice(p), line or {}
     name = (p or {}).get("name", who)
     out = {"id": line.get("voice") or t.get("voice") or FALLBACK[who], "speed": line.get("speed") or t.get("speed", 1.0) * pace, "pitch": 1.0, "fx": "", "refs": {}, "read": t.get("read"),
-           "f0": None if line.get("voice") else t.get("f0"), "owner": None if line.get("voice") else t.get("_owner"), "clip": None}
+           "f0": clone_f0(line["voice"]) if line.get("voice") else t.get("f0"), "owner": None if line.get("voice") else t.get("_owner"), "clip": None}
     out["label"] = out["id"]
     if line.get("voice") or not t:
         return out
@@ -347,10 +373,11 @@ def speaker(who, p, line=None, pace=1.0, eng="qwen"):
 RUBBERBAND = shutil.which("rubberband")
 
 
-def finish(src, dst, speed, fx="", pitch=1.0, gain=None):
+def finish(src, dst, speed, fx="", pitch=1.0, gain=None, pad=0.0):
     """Pitch (asetrate: the timbre moves with it, the character's ONE factor) then speed, 48 kHz mono, silence at both ends trimmed.
     The time-stretch is Rubber Band R3 when installed: ffmpeg atempo after asetrate bent Vietnamese tones (whisper heard
     "Hở"->"Hờ", "nhựa"->"nhợ", "Rẻ"->"Dẻ" on zorva-top-z, 2026-12-19; Rubber Band: word errors 10.2 % -> 8.8 %). brew install rubberband.
+    pad = seconds of silence in front during the time-stretch, removed after it, so that it does not start on the first word.
     gain (dB) = a fixed gain chosen from the line's active speech level; without it, loudnorm (fine for one clip, uneven on 1 s lines)."""
     trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.03"
     level = f"volume={gain:.2f}dB,alimiter=limit=0.89:level=false" if gain is not None else "loudnorm=I=-17:TP=-2:LRA=7"
@@ -358,9 +385,9 @@ def finish(src, dst, speed, fx="", pitch=1.0, gain=None):
     run = lambda args: subprocess.run(args, capture_output=True, text=True)
     if RUBBERBAND and abs(tempo - 1) > .002:
         a, b = dst + ".p.wav", dst + ".t.wav"
-        r = run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", f"{trim},areverse,{trim},areverse,asetrate={round(48000 * pitch)},aresample=48000", "-ac", "1", "-c:a", "pcm_f32le", a])
+        r = run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", f"{trim},areverse,{trim},areverse,asetrate={round(48000 * pitch)},aresample=48000{f',adelay={round(pad * 1000)}' if pad else ''}", "-ac", "1", "-c:a", "pcm_f32le", a])
         r = r if r.returncode else run([RUBBERBAND, "-3", "-q", "-T", f"{tempo:.5f}", a, b])
-        r = r if r.returncode else run(["ffmpeg", "-v", "error", "-y", "-i", b, "-af", f"{FX[fx] + ',' if fx else ''}{level},aresample=48000", "-ac", "1", "-c:a", "pcm_s16le", dst])
+        r = r if r.returncode else run(["ffmpeg", "-v", "error", "-y", "-i", b, "-af", f"{f'atrim=start={pad / tempo:.4f},asetpts=PTS-STARTPTS,' if pad else ''}{FX[fx] + ',' if fx else ''}{level},aresample=48000", "-ac", "1", "-c:a", "pcm_s16le", dst])
         for x in (a, b):
             if os.path.exists(x):
                 os.remove(x)
@@ -369,6 +396,117 @@ def finish(src, dst, speed, fx="", pitch=1.0, gain=None):
         r = run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", flt, "-ac", "1", "-c:a", "pcm_s16le", dst])
     if r.returncode:
         sys.exit("finish: " + (r.stderr or r.stdout)[-400:])
+
+
+def _pcm(p):
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", p, "-ac", "1", "-ar", "48000", "-f", "f32le", "-"], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, dtype=np.float32).copy()
+
+
+def _save(p, x):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", "-", "-c:a", "pcm_s16le", p], input=x.astype(np.float32).tobytes(), check=True)
+
+
+def _db(x, n=480):
+    k = len(x) // n
+    return 20 * np.log10(np.sqrt((x[:k * n].reshape(k, n) ** 2).mean(1)) + 1e-7)
+
+
+SEAM_IN, SEAM_OUT = .02, .06  # seconds: fades at the ends of a tuned line, filled with room tone
+
+
+def tidy(p):
+    """A tuned voice carries the room of its recording (about -38 dB), so the ends of a line are never silent. Removes the stray
+    sound the model sometimes starts after the last word (a burst of < 0.25 s that touches the end, after a pause) and a long tail."""
+    x = _pcm(p)
+    db = _db(x)
+    loud = db > np.percentile(db, 10) + 8
+    end = len(db)
+    on = np.flatnonzero(loud)
+    if len(on) and end - on[-1] <= 5:
+        i = on[-1]
+        while i > 0 and loud[max(0, i - 3):i].any():
+            i -= 1
+        before = on[on < i]
+        if end - i < 25 and len(before) and i - before[-1] >= 10:
+            end = i - 2
+            on = before
+    if len(on):
+        end = min(end, on[-1] + 26)
+    _save(p, x[:end * 480])
+
+
+def steady(p, goal=-3.0, most=5.0):
+    """Keeps the breath to the end of a line: a tuned voice fades by up to 9 dB in the second half of a paragraph. A slow gain
+    (about 0.8 s) lifts the weak stretches only, never above the line's own peak."""
+    x = _pcm(p)
+    db = _db(x)
+    top = np.percentile(db, 95)
+    at = np.flatnonzero(db > top - 18)
+    if len(at) < 20:
+        return
+    lvl = np.array([np.percentile(db[at[np.abs(at - i) <= 40]], 75) - top for i in at])
+    g = np.interp(np.arange(len(db)), at, np.clip(goal - lvl, 0, most))
+    k = np.hanning(43)
+    g = np.convolve(np.pad(g, 21, mode="edge"), k / k.sum(), "valid")
+    y = x * 10 ** (np.interp(np.arange(len(x)), np.arange(len(g)) * 480 + 240, g) / 20)
+    _save(p, y * min(1, np.abs(x).max() / (np.abs(y).max() + 1e-9)))
+
+
+def room_tone(whole, lines):
+    """Fills the gaps between tuned lines with the room's own noise, cross-faded with the ends of the lines. Without it the noise
+    stops dead at every join and the ear hears a hitch (2026-12-27)."""
+    sr, x, parts, seg = 48000, _pcm(whole), [], []
+    for ln in lines:
+        v = _pcm(ln["file"])
+        db = _db(v)
+        q = db < np.percentile(db, 10) + 4
+        ends = [db[-40:][q[-40:]], db[:15][q[:15]]]
+        mid = float(np.median(db[q]))
+        ln["_room"] = [float(np.median(e)) if len(e) else mid for e in ends]
+        i = 0
+        while i < len(q):
+            j = i
+            while j < len(q) and q[j]:
+                j += 1
+            if j - i >= 14:
+                s = v[(i + 1) * 480:(j - 1) * 480]
+                parts.append(s / (np.sqrt((s * s).mean()) + 1e-9))
+            i = max(j, i + 1)
+    if not parts:
+        return
+    rng, f = np.random.default_rng(7), int(.04 * sr)
+    up = np.sin(np.linspace(0, np.pi / 2, f))
+    tone, last = np.zeros(0, np.float32), -1
+    while len(tone) < len(x):
+        k = int(rng.integers(len(parts)))
+        if k == last and len(parts) > 1:
+            continue
+        last, s = k, parts[k].copy()
+        if len(tone):
+            s[:f] *= up
+            tone[-f:] = tone[-f:] * up[::-1] + s[:f]
+            s = s[f:]
+        tone = np.concatenate([tone, s])
+    g = np.zeros(len(x))  # how much of the line is heard at each sample
+    marks = []
+    for ln in lines:
+        a = round(ln["at"] * sr)
+        b = min(len(x), a + round(length(ln["file"]) * sr))
+        e = np.ones(b - a)
+        n, m = int(SEAM_IN * sr), int(SEAM_OUT * sr)
+        e[:n] = np.sin(np.linspace(0, np.pi / 2, n))
+        e[-m:] = np.cos(np.linspace(0, np.pi / 2, m))
+        g[a:b] = np.maximum(g[a:b], e)
+        marks += [(a, ln["_room"][1]), (b, ln["_room"][0])]
+    marks.sort()
+    lvl = 10 ** (np.interp(np.arange(len(x)), [m[0] for m in marks], [m[1] for m in marks]) / 20)
+    edge = np.ones(len(x))
+    a, b = marks[0][0], marks[-1][0]
+    edge[:a] = np.linspace(0, 1, a) if a else 1
+    out = min(len(x) - b, int(.8 * sr))
+    edge[b:b + out], edge[b + out:] = np.linspace(1, 0, out), 0
+    _save(whole, x * g + tone[:len(x)] * lvl * edge * np.sqrt(1 - g * g))
 
 
 def lufs(p):
@@ -383,11 +521,25 @@ def length(p):
     return float(r.stdout)
 
 
+def own_pace(own, rate, art=None):
+    """Speed that brings a tuned voice to the person's own pace. With "art" (syllables a second inside the phrases, pauses left
+    out) it is a small correction both ways; "rate" counts the pauses, so a line with more breathing places was squeezed until
+    it sounded tongue-tied (2026-12-27)."""
+    if own.get("art") and art:
+        return max(.88, min(1.06, own["art"] / art))
+    return max(1.0, min(1.22, own["rate"] / rate)) if own.get("rate") else 1.0
+
+
 def cmd_say(a):
     conf = need()
     raw = a.output + ".raw.wav"
-    speak([{"text": respell(a.text), "voice": a.voice, "out": os.path.abspath(raw)}], conf, eng=engine(a))
-    finish(raw, a.output, a.speed)
+    own = tuned(a.voice)
+    speak([{"text": respell(a.text), "voice": a.voice, "out": os.path.abspath(raw), **({"takes": own["takes"], "lead": own["lead"], "art": own["art"]} if own else {})}], conf, eng=engine(a))
+    speed = a.speed * (own_pace(own, len(re.findall(r"\w+", respell(a.text))) / max(vm.span(vm.load(raw)), .3), vm.articulation(vm.load(raw), len(re.findall(r"\w+", respell(a.text))))) if own else 1)
+    finish(raw, a.output, speed, pad=.3 if own else 0)
+    if own:
+        tidy(a.output)
+        steady(a.output)
     os.remove(raw)
     print(f"ok {a.output} ({length(a.output):.2f} s)")
 
@@ -441,6 +593,8 @@ def cmd_script(a):
     cast = {"lead": prof and {**prof, "role": "lead"}, "partner": studio.partner(prof) if prof else {}}
     eng = engine(a, plan, a.dir, cast)
     for who, c in cast.items():
+        if all(tuned(ln.get("voice")) for ln in plan["lines"] if ln.get("who", "lead") == who):
+            continue  # this character does not speak in the film, or only with a tuned voice
         cal = studio.voice(c).get("calibrated") if c else None
         if cal and cal.get("engine", "qwen") != eng:
             print(f"  WARN {who}: its voice is calibrated on {cal.get('engine', 'qwen')}; {eng} gives a draft (same pitch, not the same timbre). Final voice: --engine {cal.get('engine', 'qwen')}")
@@ -463,19 +617,21 @@ def cmd_script(a):
             sys.exit(f'line {i}: "who" is lead or partner, not "{who}"')
         if ln.get("speed"):
             print(f"  WARN line {i}: its own speed {ln['speed']} replaces the character's profile speed; use \"pace\" in voice.json for the whole film")
-        if ln.get("voice"):
+        own = tuned(ln["voice"]) if ln.get("voice") else None
+        if ln.get("voice") and not own:
             print(f"  WARN line {i}: its own voice \"{ln['voice']}\" replaces the character's voice: this line will not sound like {who}")
         sp = speaker(who, cast[who], ln, pace, eng)
         refs.update(sp["refs"])
         text = ln.get("read") or respell(ln["text"], sp["read"])
-        key = hashlib.sha1(json.dumps([text, sp["id"], *(QMODEL if eng == "qwen" else (conf["engine"], conf["precision"])), CACHE_V, *(["split"] if split else [])]).encode()).hexdigest()[:12]
+        lead = plan.get("lead", own["lead"]) if own else ""
+        key = hashlib.sha1(json.dumps([text, sp["id"], *(QMODEL if eng == "qwen" else (conf["engine"], conf["precision"])), CACHE_V, *(["split"] if split else []), *([studio.file_id(own["npz"])] if own else []), *(["lead", lead] if lead else [])]).encode()).hexdigest()[:12]
         raw = os.path.abspath(os.path.join(vo, key + ".raw.wav"))
         meta = raw[:-8] + ".json"
         if i in redo or not os.path.exists(raw):
-            jobs.append({"text": text, "voice": sp["id"], "out": raw, "takes": takes, "line": i, "split": split,
+            jobs.append({"text": text, "voice": sp["id"], "out": raw, "takes": int(a.takes or plan.get("takes", own["takes"])) if own else takes, "line": i, "split": split, **({"lead": lead} if lead else {}), **({"art": own["art"]} if own else {}),
                          **({"seed": int.from_bytes(os.urandom(3), "big")} if i in redo else {})})
         lines.append({"i": i, "who": who, "text": ln["text"], "spoken": text, "voice": sp["label"], "vid": sp["id"], "sp": sp, "speed": sp["speed"], "fx": sp["fx"], "pitch": sp["pitch"],
-                      "f0_target": sp["f0"], "raw": raw, "meta": meta, "gap": ln.get("gap", plan.get("gap", .35)), "at": ln.get("at")})
+                      "f0_target": sp["f0"], "raw": raw, "meta": meta, "own": own, "gap": ln.get("gap", plan.get("gap", .35)), "at": ln.get("at")})
     print(f"{len(lines)} lines, {len(jobs)} to speak ({eng}{f', {takes} takes each' if eng == 'qwen' else ''}{', sentence by sentence' if split else ''}), pace {pace}")
     if jobs:
         for j, r in zip(jobs, speak(jobs, conf, refs, eng=eng)):
@@ -486,6 +642,9 @@ def cmd_script(a):
         ln["hz"], ln["lvl"] = vm.f0(x), vm.level(x)
         ln["syl"] = len(re.findall(r"\w+", ln["spoken"]))
         ln["rate"] = ln["syl"] / max(vm.span(x), .3) * ln["speed"]
+        if ln["own"]:
+            up = own_pace(ln["own"], ln["rate"], vm.articulation(x, ln["syl"]))
+            ln["speed"], ln["rate"] = ln["speed"] * up, ln["rate"] * up
         ln["live"] = vm.liveliness(x)
         ln["sim"] = (studio.read(ln["meta"], {}) or {}).get("sim")
     fresh = {j["line"] for j in jobs}
@@ -514,11 +673,16 @@ def cmd_script(a):
             print(f"  WARN {who}: {goal_rate:.1f} syllables/s, words run together above {FAST}: lower \"pace\" in voice.json (now {pace}) or shorten the text")
     levels = [ln["lvl"] for ln in lines if ln["lvl"] is not None]
     goal_lvl = sorted(levels)[len(levels) // 2] if levels else -20
+    room = [20 * np.log10(PEAK / (np.abs(_pcm(ln["raw"])).max() + 1e-9)) + ln["lvl"] for ln in lines if ln["own"] and ln["lvl"] is not None]
+    goal_lvl = float(min([goal_lvl, *room]))  # the loudest line of a tuned voice still fits under PEAK
     t = plan.get("start", .5)
     for i, ln in enumerate(lines, 1):
         ln["file"] = os.path.join(vo, f"{i:02d}-{ln['who']}.wav")
         gain = max(-10, min(10, goal_lvl - ln["lvl"])) if ln["lvl"] is not None else 0
-        finish(ln["raw"], ln["file"], ln["speed"] * ln["tempo"], ln["fx"], ln["pitch_out"], gain=gain)
+        finish(ln["raw"], ln["file"], ln["speed"] * ln["tempo"], ln["fx"], ln["pitch_out"], gain=gain, pad=.3 if ln["own"] else 0)
+        if ln["own"]:
+            tidy(ln["file"])
+            steady(ln["file"])
         ln["at"] = round(t if ln["at"] is None else ln["at"], 2)
         ln["dur"] = round(length(ln["file"]), 2)
         t = ln["at"] + ln["dur"] + ln["gap"]
@@ -533,11 +697,15 @@ def cmd_script(a):
     lay(lines, os.path.join(audio, "voice.wav"))
     whole = os.path.join(audio, "voice.wav")
     g = VOICE_LUFS - lufs(whole)
+    if any(ln["own"] for ln in lines):  # stay under PEAK rather than limit; finish.py sets the loudness of the film
+        g = min(g, 20 * float(np.log10(PEAK / (np.abs(_pcm(whole)).max() + 1e-9))))
     for ln in lines:  # one gain for every line: the balance between lines and characters stays as set above
         tmp = ln["file"] + ".tmp.wav"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ln["file"], "-af", f"volume={g:.2f}dB,alimiter=limit=0.89:level=false", "-c:a", "pcm_s16le", tmp], check=True)
         os.replace(tmp, ln["file"])
     lay(lines, whole)
+    if all(ln["own"] for ln in lines):
+        room_tone(whole, lines)
     for who in cast:
         rows = [ln for ln in lines if ln["who"] == who]
         mouth = os.path.join(plug, f"mouth-{who}.js")
@@ -566,7 +734,7 @@ def cmd_script(a):
         flag = []
         if abs(ln.get("wobble", 0)) > WOBBLE and ln["syl"] >= SHORT:
             flag.append(f"pitch {ln['wobble']:+.1f} st off the character")
-        if ln["syl"] >= 6 and ln["live"] < FLAT:
+        if ln["syl"] >= 6 and ln["live"] < FLAT and not ln["own"]:
             flag.append(f"reads flat ({ln['live']:.1f} st)")
         if abs(ln.get("rate_off", 1) - 1) > 0.25:
             flag.append("speaking rate far off its character")

@@ -96,3 +96,32 @@ def span(a):
 
 def semitones(hz_a, hz_b):
     return 12 * np.log2(hz_a / hz_b)
+
+
+def phrases(a, drop=20, pause=14):
+    """Stretches of speech between pauses of 0.14 s or more: [(start s, end s, level in dB against the loud parts of the clip)]."""
+    f = frames(a, 320, 160)
+    if not len(f):
+        return []
+    d = 20 * np.log10(np.sqrt((f * f).mean(1)) + 1e-7)
+    top = np.percentile(d, 95)
+    at = np.flatnonzero(d > top - drop)
+    if not len(at):
+        return []
+    out = []
+    for g in np.split(at, np.flatnonzero(np.diff(at) > pause) + 1):
+        if len(g) >= 15:
+            out.append((g[0] / 100, (g[-1] + 1) / 100, float(np.percentile(d[g], 75) - top)))
+    return out
+
+
+def breathless(a):
+    """How much a take runs out of breath: 0 = fine. A phrase that fades more than 4 dB, or more than 2.2 s without a pause.
+    The person's own recordings: phrases of about 1 s (longest 2.3), ends about 2 dB down (2026-12-27)."""
+    p = phrases(a)
+    return sum(max(0, -4 - v) for *_, v in p) * .02 + sum(max(0, e - s - 2.2) for s, e, _ in p) * .08
+
+
+def articulation(a, syllables):
+    """Syllables a second while speaking, pauses left out. Above about 5.3 a cloned voice sounds tongue-tied."""
+    return syllables / max(sum(e - s for s, e, _ in phrases(a)), .3)
