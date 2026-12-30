@@ -50,6 +50,8 @@ HyperFrames, unless React/Remotion is named or already in the project. Render to
 **Edit real footage**
 | Need | Engine | Read |
 |---|---|---|
+| Find the story in raw footage, flat or 360: log of words and pictures, cast, scenes, paper edit | `../video-360/scripts/v360.py log` | `../video-360/references/story.md` |
+| 360 footage (`.insv` from an Insta360, or a 2:1 video): moments, angles, camera moves, tiny planet; only reading or stitching a file: `$S/insv.py` | skill `video-360` | `../video-360/SKILL.md`, `references/insta360.md` |
 | Cut, trim, join, 9:16, speed, SRT captions, logo, ducking, loudness, export, check a file | ffmpeg-skill | `$V/kajisho5_ffmpeg-skill/SKILL.md` |
 | Raw talking-head take → finished vertical reel | ghost-editor | `$V/kurbaitaev_ghost-editor/SKILL.md` |
 | Face-tracked / behind-the-head effects on a talking head | claude-video-effects | `$V/Vibha-Ramprakash_claude-video-effects/SKILL.md` |
@@ -110,7 +112,7 @@ SCRIPT    build/facts.json + build/voice.json → script_check.py P             
           tts.py script P (sentence by sentence, drifting/flat lines retaken; act on its WARN table) → script_check.py P --audio (no loops)
 SOURCES   fetch.sh / user files → probe every file; transcribe speech (word timings)
 STORY     build/edl.json (footage) or build/storyboard.json (generated): sizes, anchors, holds ── WAIT: user approves
-BUILD     project.py shots → HyperFrames/Remotion film (shots inside the timeline) → music + SFX (find-audio, cues)
+BUILD     project.py shots (colour of all shots matched by itself, always) → HyperFrames/Remotion film (shots inside the timeline) → music + SFX (find-audio, cues)
 PREVIEW   preview + contact strips, directing.md §11 review                                  ── WAIT: user approves
 FINISH    render at project size → export → finish.py → cover + caption.txt + pinned-comment.txt → handoff.py
 ```

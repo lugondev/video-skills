@@ -18,10 +18,11 @@ ENGINES=(
 )
 for d in "$V"/heygen-com_hyperframes/skills/*/ "$V"/remotion-dev_skills/skills/*/; do d="${d%/}"; ENGINES+=("$(basename "$d"):$d"); done
 if [ "${1:-}" = "--uninstall" ]; then
-  for e in "video-studio:" "${ENGINES[@]}"; do n="${e%%:*}"; l="$DEST/$n"
+  for e in "video-studio:" "video-360:" "${ENGINES[@]}"; do n="${e%%:*}"; l="$DEST/$n"
     if [ -L "$l" ] && [[ "$(readlink "$l")" == "$ROOT"* ]]; then rm "$l"; echo "  removed $n"; fi; done; exit 0
 fi
 [ -d "$V/kajisho5_ffmpeg-skill" ] || "$ROOT/scripts/update-repos.sh"
 link video-studio "$ROOT/skills/video-studio"
+link video-360 "$ROOT/skills/video-360"
 if [ "${1:-}" = "--engines" ]; then for e in "${ENGINES[@]}"; do link "${e%%:*}" "${e#*:}"; done; fi
 echo "Xong. Khởi động lại Claude Code để nạp skill."

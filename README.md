@@ -35,6 +35,8 @@ Skill **`video-studio`** cho Claude Code: một điểm vào duy nhất cho mọ
 | Nhạc & SFX miễn phí bản quyền | [Openverse](https://openverse.org), [Mixkit](https://mixkit.co), thư viện ghost-editor/HyperFrames, tuỳ chọn [Freesound](https://freesound.org)/[Jamendo](https://jamendo.com) | Tìm & tải nhạc nền, hiệu ứng âm thanh kèm giấy phép + CREDITS.md |
 | Danh mục | [zhuyansen/awesome-claude-video-skills](https://github.com/zhuyansen/awesome-claude-video-skills) | 600+ repo video skill đã chấm điểm |
 
+Skill **`video-360`**: dựng phim phẳng từ video 360 (Insta360 `.insv` hoặc video 2:1): đọc lời và hình để tìm câu chuyện (cả video phẳng), dò khoảnh khắc, so góc máy, bám mặt / vật thể, tiny planet, whip, freeze, orbit…
+
 Skill **`zorva-content`**: gửi nội dung ZORVA 3D (dự án video xong gồm phim + bìa + caption, bài viết, ảnh, video, file) lên Telegram qua @zorva3d_bot.
 
 ## Cấu trúc
@@ -59,7 +61,9 @@ skills/video-studio/
   references/audio-sources.md  nguồn nhạc/SFX miễn phí bản quyền, quy tắc giấy phép
   references/catalog.md      danh sách mọi SKILL.md trong vendor/ (tự sinh)
   scripts/doctor.sh          kiểm tra toolchain
-  scripts/project.py         dự án: init / status / shots (cắt chuẩn khung) / rough / cues (SFX theo EDL)
+  scripts/project.py         dự án: init / status / shots (cắt chuẩn khung, tự khớp màu) / rough / cues (SFX theo EDL)
+  scripts/insv.py            đọc video 360 .insv của Insta360 (X6, X5, X4): xem nhanh, ghép, xuất góc phẳng
+  scripts/color_match.py     đồng bộ màu mọi cảnh quay trong phim (project.py shots tự gọi)
   scripts/script_check.py    soát kịch bản tiếng Việt trước TTS (dấu hai chấm, câu dài, câu sáo, số chưa có nguồn) + nghe lại giọng bằng whisper tìm đoạn lặp
   scripts/handoff.py         bàn giao: thử bìa ở cỡ lưới 200 px, caption.txt, pinned-comment.txt có đủ credit
   scripts/finish.py          cổng cuối: định dạng, loudness (tự sửa), check nội dung, contact sheet, credits, báo cáo
@@ -75,6 +79,9 @@ skills/video-studio/
   scripts/sfx-track.py       ghép nhiều SFX đúng giây thành 1 track cho audio.py --effects
   scripts/catalog.sh         sinh catalog.md
   vendor -> ../../vendor
+skills/video-360/
+  SKILL.md                   các bước, bảng kiểu máy, nguyên tắc dựng
+  scripts/v360.py            moments / angles / plan / render (cài: v360.py install)
 skills/zorva-content/
   SKILL.md                   các bước gửi, quy tắc hỏi trước khi gửi, cài đặt
   scripts/tg.py              check / post (cả dự án video) / send (chữ, file); tự nén video trên 50 MB, không gửi trùng

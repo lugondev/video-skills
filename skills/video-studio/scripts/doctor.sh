@@ -21,6 +21,7 @@ python3 -c 'import faster_whisper' 2>/dev/null && opt whisper "faster-whisper" |
 [ -n "${JAMENDO_CLIENT_ID:-}" ] && opt jamendo "key set" || opt jamendo "no key — optional music source (devportal.jamendo.com)"
 t=$(python3 "$HERE/tts.py" doctor 2>/dev/null) && opt vieneu-tts "${t#ok }" || opt vieneu-tts "not installed — Vietnamese voice: python3 $HERE/tts.py install"
 [ -x "${VIDEO_STUDIO_SEEK2MP4:-$HOME/.local/share/video-studio/seek2mp4}/node_modules/.bin/seek2mp4" ] && opt seek2mp4 "installed (fast_render.py)" || opt seek2mp4 "missing — only for faster renders: python3 $HERE/fast_render.py --install"
+i=$(python3 "$HERE/insv.py" doctor 2>/dev/null) && opt insta360 "${i#ok }" || opt insta360 "not installed — only for .insv 360 footage: python3 $HERE/insv.py install"
 command -v capcut >/dev/null && opt capcut "$(capcut --version) (CapCut drafts; capcut doctor -H)" || opt capcut "missing — only for CapCut drafts: npm install -g capcut-cli"
 [ -n "${HEYGEN_API_KEY:-}" ] && opt heygen "key set" || opt heygen "no key — only for heygen-skills (avatar/translate)"
 nvidia-smi >/dev/null 2>&1 && opt cuda "present" || opt cuda "no NVIDIA GPU — MotionClone (diffusion) will not run here"
