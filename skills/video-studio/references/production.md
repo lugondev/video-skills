@@ -36,7 +36,7 @@ from it (or from transcript words), **never by eye**.
 | 2 | **Sources** | `fetch.sh` / user files → the source dir; `probe.py` every file (fps, VFR, HDR, rotation, audio) | Every file probes; VFR/HDR noted |
 | 3 | **Transcript** | `caption.py --transcribe` or `hyperframes transcribe` → `build/tx/` | Words have timings; the language is right |
 | 4 | **Storyline → EDL / storyboard** | Hook ≤ 2 s; one idea per shot; cut on words, not mid-word; shot length fits the platform (reels 0.8–3 s, YouTube longer); shot size and angle per row, no three alike, reading holds declared (`directing.md` §5). Write `edl.json` (footage) or `build/storyboard.json` (generated) with a `note` per shot | **WAIT**: the user approves the EDL/storyline (show notes + durations) |
-| 5 | **Shots** | `project.py shots P`: frame-accurate cut + fit to the project size and fps, cached per shot | Every shot `ok`, no `WARN length` |
+| 5 | **Shots** | `project.py shots P`: frame-accurate cut + fit to the project size and fps, cached per shot, then colour match | Every shot `ok`, no `WARN length`; `color_match.py P --sheet` viewed |
 | 6 | **Generate** | HyperFrames film in `P/film` laying `assets/shots/<id>.mp4` back to back + titles, captions and overlays from the registry/iart skills. Remotion if asked. ffmpeg-only route: `project.py rough P` | `hyperframes check --json` clean; `snapshot` frames viewed |
 | 7 | **Sound** | Music bed + SFX: `find-audio.py` → `film/assets/{music,sfx}`; `sfx` in EDL shots or `project.py cues P --on-cuts whoosh`; in HyperFrames paste `cues --html` clips, else `cues --track` + `audio.py --music --duck --effects build/fx.wav` | Voice always on top; music ducked; no SFX on every single cut |
 | 8 | **Preview** | `hyperframes preview --background` or `look.py` sheets of the rough | **WAIT**: the user approves the preview |
@@ -54,7 +54,8 @@ Small jobs skip stages, but never 1b's and 4's WAIT for anything longer than abo
 - **Overlays rendered separately:** ProRes 4444 / WebM VP9 with alpha at the exact size/fps; composite with `overlay.py`.
 - **Audio:** 48 kHz. Levels: VO about −16 LUFS before mix; music −18…−22 dB under VO with `--duck` (HyperFrames `data-volume` ≈ 0.12–0.18); SFX `--effects-volume -10` dB (`data-volume` ≈ 0.3). **Loudness is finished last**, on the final file (`finish.py`), not by hand after export.
 - **Captions:** words from the transcript, never rewritten. Keep them inside the platform's safe zone (`look.py --safe reels`). Max about 2 lines, about 32 characters per line on 9:16.
-- **Colour:** one look for the whole film (`hyperframes media-treatment` or ffmpeg-skill `color.py`), applied to shots, not per overlay.
+- **Colour match (user's standing rule, 2026-12-26: always, without being asked):** `project.py shots` ends with `color_match.py P`: every footage shot gets the same white balance and close brightness, capped so dark scenes stay dark and white walls stay white. A project with its own shot script calls `color_match.py P` after it and before joining. Then `--sheet` and **look at `out/color-sheet.jpg`**: skin alive, whites white, the product's own colours unchanged. EDL keys: `"wb": false` (a scene that is one colour: wood, neon, sunset), `"grade": false`, `"wb_shift": [a, b]`. `handoff.py` fails when a shot was not matched.
+- **Colour look:** one look for the whole film, after the match (`hyperframes media-treatment` or ffmpeg-skill `color.py`), applied to shots, not per overlay.
 
 ## Quality bar (check before showing the user)
 

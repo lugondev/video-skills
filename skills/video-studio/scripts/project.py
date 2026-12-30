@@ -4,7 +4,8 @@
     project.py init NAME [--aspect 9:16] [--fps 30] [--platform reels] [--src media/sources/NAME] [--root media/content]
                         [--profile ID|none] [--mascot ID|none] [--style ID] [--user NAME]   plugins, see studio.py
     project.py status   [DIR]                       what exists, what is next
-    project.py shots    [DIR] [--only s01,s03] [--jobs 3]   EDL -> film/assets/shots/<id>.mp4 at the project format (ffmpeg-skill)
+    project.py shots    [DIR] [--only s01,s03] [--jobs 3]   EDL -> film/assets/shots/<id>.mp4 at the project format (ffmpeg-skill),
+                        then the colour of all shots is matched (color_match.py; --no-match skips it)
     project.py rough    [DIR]                       shots joined in EDL order -> build/rough.mp4 (preview / ffmpeg-only route)
     project.py cues     [DIR] [--on-cuts whoosh] [--lead 0.15] [--html] [--track]
                         EDL sfx -> build/cues.json (+ build/fx.wav with --track, or HyperFrames <audio> tags with --html)
@@ -157,6 +158,7 @@ def cmd_init(a):
 
 
 def cmd_status(a):
+    import color_match
     d = a.dir
     pj = load(d)
     print(f"{pj['name']}: {pj['width']}x{pj['height']} {pj['fps']} fps → {pj['platform']} ({pj['lufs']} LUFS)")
@@ -177,6 +179,7 @@ def cmd_status(a):
         ("sources", n_src > 0, f"put footage in {src} (fetch.sh / user files)"),
         ("edl", len(e["shots"]) > 0, "write build/edl.json from transcript + probe (user approves)"),
         ("shots", e["shots"] and len(made) == len(e["shots"]), f"project.py shots  ({len(made)}/{len(e['shots'])})"),
+        ("colour", bool(made) and not color_match.pending(d), "color_match.py (project.py shots runs it)"),
         ("music/sfx", bool(sfx or mus), "find-audio.py search/get → film/assets/{music,sfx}"),
         ("film", os.path.exists(os.path.join(d, "film", "index.html")), "HyperFrames composition in film/ (or project.py rough)"),
         ("out", bool(outs), "render → out/, then finish.py"),
@@ -250,6 +253,9 @@ def cmd_shots(a):
         for line in ex.map(lambda s: make_shot(d, pj, s), shots):
             print(line, flush=True)
             bad += "FAIL" in line
+    if not bad and not a.no_match:
+        import color_match
+        color_match.match(d)
     sys.exit(1 if bad else 0)
 
 
@@ -332,6 +338,7 @@ def main():
         if n == "shots":
             p.add_argument("--only")
             p.add_argument("--jobs", type=int, default=3)
+            p.add_argument("--no-match", action="store_true", help="keep each shot's own colour")
         if n == "cues":
             p.add_argument("--on-cuts", help="sfx name placed at every cut")
             p.add_argument("--lead", type=float, default=0.15, help="seconds before the cut (whoosh peaks on it)")

@@ -63,6 +63,12 @@ def main():
     fails, warns, notes = [], [], []
     files = sorted(os.listdir(out))
 
+    # colour: every footage shot matched (project.py shots does it; other shot scripts must call color_match.py)
+    import color_match
+    left = color_match.pending(P)
+    if left:
+        fails.append(f"colour not matched: {', '.join(left[:8])}{'…' if len(left) > 8 else ''}: color_match.py P, then render again")
+
     # upload file
     reports = [f for f in files if f.endswith("-report.md")]
     vids = [f for f in files if f.endswith(".mp4")]
