@@ -9,6 +9,7 @@ P = a project made by project.py init. --format = a file in references/formats/ 
 write starts a Codex session that fills brief.md, build/{facts,voice,storyboard}.json and build/script.md; revise continues
 that session. Codex can write only inside P (workspace-write sandbox) and searches the web for sources.
 After each run: the narration lint (script_check.py), the storyboard check, and a list of files changed outside the five.
+While the checks fail, Codex is sent back with the errors (--rounds, default 3).
 Nothing here approves the script: show build/script.md to the user and wait.
 Logs: P/build/codex/{session,last.md,events.jsonl}. Exit 1 when Codex failed or a check has errors.
 """
@@ -130,6 +131,15 @@ def check(P, register):
         e, w = check_storyboard(P)
         errors += e
         warns += w
+    if os.path.exists(rel(P, "build/voice.json")) and os.path.exists(rel(P, "build/script.md")):
+        try:
+            lines = json.loads(read(rel(P, "build/voice.json")))["lines"]
+        except (ValueError, KeyError, TypeError):
+            lines = []
+        doc = norm(re.sub(r"[*_`]", "", read(rel(P, "build/script.md"))))
+        old = [str(i) for i, ln in enumerate(lines, 1) if norm(re.sub(r"[*_`]", "", ln.get("text", ""))) not in doc]
+        if old:
+            errors.append("script.md does not have the current words of lines " + ", ".join(old))
     timing, voice = rel(P, "build/voice.timing.json"), rel(P, "build/voice.json")
     if os.path.exists(timing) and os.path.exists(voice) and os.path.getmtime(voice) > os.path.getmtime(timing):
         warns.append("voice.json is newer than voice.timing.json: run tts.py script again before building")
@@ -137,7 +147,7 @@ def check(P, register):
         for x in rows:
             print(f"{tag} {x}")
     print(f"{'FAIL' if errors else 'PASS'}: {len(errors)} errors, {len(warns)} warnings")
-    return not errors
+    return errors
 
 
 def task_prompt(P, a, task):
@@ -234,6 +244,7 @@ def main():
         if name == "revise":
             p.add_argument("feedback", help="what to change, or - for stdin")
         if name != "check":
+            p.add_argument("--rounds", type=int, default=3, help="times Codex is sent back while checks fail (default 3)")
             p.add_argument("--model")
             p.add_argument("--effort", help="low, medium, high… (default: Codex's own)")
     a = ap.parse_args()
@@ -258,10 +269,22 @@ def main():
         prompt = ("Revise the script. The same rules and the same five files apply; keep them consistent with each other, "
                   "change only what the feedback needs, run the lint command again.\n\n" + note + "\n")
         ok = run_codex(P, a, prompt, read(sf).strip())
-    passed = check(P, a.register)
+    errors = check(P, a.register)
+    # Codex often ends its turn with one file done: send it back with what is left
+    for n in range(getattr(a, "rounds", 0)):
+        sf = rel(P, LOGS, "session")
+        if not errors or not ok or not os.path.exists(sf):
+            break
+        print(f"\n=== the job is not finished, Codex continues ({n + 1}/{a.rounds}) ===")
+        ok = run_codex(P, a, "The job is not finished. Everything asked before still applies. The checks still report:\n- "
+                       + "\n- ".join(errors)
+                       + "\n\nbuild/voice.json is the reference for the words: change a line there only when an error names it, then make "
+                       "build/storyboard.json, build/script.md and brief.md match it. Write one file per command, each one complete, "
+                       "and run the lint command at the end.\n", read(sf).strip())
+        errors = check(P, a.register)
     if not ok:
         print("FAIL: the Codex run had errors, see above")
-    sys.exit(0 if passed and ok else 1)
+    sys.exit(0 if ok and not errors else 1)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ python3 $S/codex_script.py revise P "line 4 quá dài, đổi hook"      # same 
 python3 $S/codex_script.py check  P                                 # checks only, no Codex
 ```
 
+Codex often ends its turn with one file done: while checks fail, the script sends it back with the errors (`--rounds`, default 3).
 Codex runs with its working folder set to `P` in the `workspace-write` sandbox, so it can read the repo but write only
 in the project. The script reports any file it touched outside the five. Log, last message and session id: `P/build/codex/`.
 In Claude Code and OpenCode the project subagent `codex-scriptwriter` runs all of this and reviews the result.
