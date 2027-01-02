@@ -86,6 +86,7 @@ HyperFrames, unless React/Remotion is named or already in the project. Render to
 | Mix levels, EQ for the voice, SFX timing, choose a BPM/key, **generate music** | sound rules | `references/sound.md` (paid generation: ask first) |
 | Mascot, character profile, video style (choose, switch, create) | studio plugins | `references/plugins.md` |
 | What to film next, a brand's topics and ideas, "làm video tiếp theo" | `studio.py videos` | `references/plugins.md` §Video list |
+| **Write or change a film's script and storyboard**: Codex writes, Claude builds the video and effects | subagent `codex-scriptwriter` (this repo) or `codex_script.py write / revise / check` | `references/codex-script.md` |
 | Script, story flow, storyboard, footage/music choice, cover + caption | directing rules, `script_check.py`, `handoff.py` | `references/directing.md` |
 | Reusable script format "Thế là bạn…" (Nhưng… Thế là bạn… chain, lazy sidekick): phát minh, tự làm, sửa lỗi, tạo model, quy trình | format | `references/formats/the-la-ban.md` |
 | Picture style "Zero-G Dive": floating product, exploded view, camera flies inside, no hands, no mascot (3D, Blender) | format | `references/formats/zero-g-dive.md` |
@@ -108,16 +109,17 @@ python3 $S/project.py init <name> --aspect 9:16 --fps 30    # P: project.json, b
 python3 $S/project.py status P                              # what is done, what is next
 
 BRIEF     one sentence, flow, hook, design read, visual language per claim, deliverables   ── WAIT: user agrees
-SCRIPT    build/facts.json + build/voice.json → script_check.py P                            ── WAIT: user approves
+SCRIPT    Codex writes it (codex_script.py): facts + voice.json + storyboard intent → check  ── WAIT: user approves
           tts.py script P (sentence by sentence, drifting/flat lines retaken; act on its WARN table) → script_check.py P --audio (no loops)
 SOURCES   fetch.sh / user files → probe every file; transcribe speech (word timings)
 STORY     build/edl.json (footage) or build/storyboard.json (generated): sizes, anchors, holds ── WAIT: user approves
-BUILD     project.py shots (colour of all shots matched by itself, always) → HyperFrames/Remotion film (shots inside the timeline) → music + SFX (find-audio, cues)
+BUILD     Claude: project.py shots (colour of all shots matched by itself, always) → HyperFrames/Remotion film (shots inside the timeline) → music + SFX (find-audio, cues)
 PREVIEW   preview + contact strips, directing.md §11 review                                  ── WAIT: user approves
 FINISH    render at project size → export → finish.py → cover + caption.txt + pinned-comment.txt → handoff.py
 ```
 
 Rules that hold across engines:
+- Codex owns the words, Claude owns picture, effects, sound and render (`references/codex-script.md`). No Codex on this computer → say so and ask before writing the script yourself.
 - Size, fps, platform and loudness come from `project.json`; timing from `voice.timing.json`, `edl.json` and transcript words, never by eye.
 - One owner per stage: an engine that owns a reel (ghost-editor, claude-shorts) is not re-cut with raw ffmpeg.
 - Captions use the words actually said or scripted, never rewritten; inside the safe zone (9:16 text ends at y 1248).

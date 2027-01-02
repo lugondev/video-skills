@@ -42,6 +42,7 @@ Skill **`zorva-content`**: gửi nội dung ZORVA 3D (dự án video xong gồm 
 ## Cấu trúc
 
 ```
+.claude/agents/codex-scriptwriter.md   subagent viết kịch bản: giao Codex viết, soát lại, trả về để duyệt (.opencode/agents/ link tới cùng file)
 scripts/update-repos.sh      clone/pull mọi repo vào vendor/ + nâng cấp yt-dlp + dựng lại catalog
 scripts/install.sh           symlink skill vào ~/.claude/skills  (--engines, --uninstall)
 skills/video-studio/
@@ -54,6 +55,7 @@ skills/video-studio/
   references/video-prompts.md  prompt video AI: 5 ô bắt buộc, từ vựng camera, cách viết riêng cho Seedance/Veo/Sora/Kling/Runway/LTX/Hunyuan/Grok
   references/image-prompts.md  viết prompt ảnh AI (ảnh mới / sửa ảnh), ảnh khung đầu cho video AI, thói quen chi phí
   references/pipelines.md    13 pipeline dựng sẵn (link YouTube → Shorts, talking head → reel, launch film, phân tích video viral, tập series có lồng tiếng…)
+  references/codex-script.md  phân vai Codex viết / Claude dựng, và bản hướng dẫn gửi cho Codex
   references/production.md   quy trình kết hợp engine: hợp đồng dự án, các bước & cổng duyệt, chuẩn bàn giao, tiêu chí chất lượng
   references/plugins.md      profile nhân vật (tên, hình, màu, chuyển động, âm thanh), mascot, style: chọn, đổi, ghi nhớ, tự tạo
   references/tts.md          giọng đọc tiếng Việt: cài, chọn giọng, lồng tiếng theo kịch bản
@@ -65,6 +67,7 @@ skills/video-studio/
   scripts/insv.py            đọc video 360 .insv của Insta360 (X6, X5, X4): xem nhanh, ghép, xuất góc phẳng
   scripts/color_match.py     đồng bộ màu mọi cảnh quay trong phim (project.py shots tự gọi)
   scripts/script_check.py    soát kịch bản tiếng Việt trước TTS (dấu hai chấm, câu dài, câu sáo, số chưa có nguồn) + nghe lại giọng bằng whisper tìm đoạn lặp
+  scripts/codex_script.py    Codex viết kịch bản (brief, facts, lời thoại, storyboard), kiểm tra; Claude dựng video + effect
   scripts/handoff.py         bàn giao: thử bìa ở cỡ lưới 200 px, caption.txt, pinned-comment.txt có đủ credit
   scripts/finish.py          cổng cuối: định dạng, loudness (tự sửa), check nội dung, contact sheet, credits, báo cáo
   scripts/studio.py          chọn profile / mascot / style cho từng video, nhớ theo người yêu cầu, trang xem thử, tạo plugin mới
@@ -113,6 +116,14 @@ Dự án nhiều engine (ví dụ video unbox/sinh nhật có tiêu đề, nhạ
 python3 skills/video-studio/scripts/project.py init ten-du-an --aspect 9:16 --fps 30
 python3 skills/video-studio/scripts/project.py status media/content/ten-du-an   # việc đã xong / việc tiếp theo
 python3 skills/video-studio/scripts/finish.py media/content/ten-du-an/out/ten-du-an-reels.mp4
+```
+
+Kịch bản do Codex viết, video và effect do Claude dựng (cần `codex login`). Nói “viết kịch bản cho video X” để gọi subagent `codex-scriptwriter`, hoặc chạy tay:
+
+```bash
+P=media/content/ten-du-an                                                       # đã project.py init
+python3 skills/video-studio/scripts/codex_script.py write $P --task yeu-cau.md   # Codex viết, rồi tự kiểm tra
+python3 skills/video-studio/scripts/codex_script.py revise $P "câu 4 dài quá, đổi hook"
 ```
 
 Gửi lên Telegram (cần `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` trong `~/.config/zorva-content/telegram.env`, quyền 600, không để trong repo):
